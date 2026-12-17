@@ -1,0 +1,60 @@
+# Agent instructions
+
+The documents under [context/](context/) are the authority. Where code and context disagree,
+**the context is right** and the code is the thing to change — or, if the context is wrong,
+say so and ask me. Never change context silently to match the code.
+
+Project-specific decisions in [context/02-architecture.md](context/02-architecture.md)
+override the fixed rules in every other context file. Read them before writing any code.
+
+This repository is one FastAPI application.
+
+## Do not run these until I say so
+
+This overrides every other section here, every skill, and any default workflow.
+
+- **Lint**: `ruff`, `mypy`, or any other linter or type-checker
+- **Build**: `docker compose build` / `up --build`, `poetry install`, `poetry lock`,
+  `pip install`, `uv sync`
+- **Test**: `pytest` — even a single file
+- **Create tests**: no new test files or cases unless I ask. A test I asked for is written
+  and **not run**. Writing and running are separate permissions
+- **Commit**: no `git commit`, no commit skill, no push, no amend
+- **Migrations**: no `alembic upgrade` / `downgrade`. Write the revision and stop
+- **Versions**: no version bump in `pyproject.toml`
+
+"Until I say so" means an explicit instruction in the current chat, for that one action.
+Yes to one is not yes to the rest: "run the tests" is not "commit".
+
+Instead: make the change, stop, list the checks you would run, and let me decide. Reading
+files, searching, `git status`, `git diff` and `git log` are always fine.
+
+## Read this before you write code
+
+Read by what the task touches — the named documents, not all of them, every time.
+
+| Doing | Read first | Then |
+|-------|------------|------|
+| Anything, first time in this repo | [context/01-project-overview.md](context/01-project-overview.md) | [context/02-architecture.md](context/02-architecture.md) |
+| A new feature | [Before building a new feature](#before-building-a-new-feature) | [context/03-api-design.md](context/03-api-design.md) |
+| An endpoint or resource | [context/03-api-design.md](context/03-api-design.md) | [context/02-architecture.md](context/02-architecture.md) |
+| A new domain or resource | [context/02-architecture.md](context/02-architecture.md) | [context/03-api-design.md](context/03-api-design.md) — Adding a domain or a resource |
+| A table, column or migration | [context/04-schema.md](context/04-schema.md) | |
+| Any Python | [context/05-coding-rules.md](context/05-coding-rules.md) | |
+| Auth, tokens, input handling | [context/06-security.md](context/06-security.md) | |
+| Something the context does not answer | [When the context does not answer](#when-the-context-does-not-answer) | |
+
+## Before building a new feature
+
+1. Read [context/01-project-overview.md](context/01-project-overview.md) — Project, In scope,
+   Out of scope
+2. Decide where the feature stands:
+   - **Fits In scope**: build it
+   - **Listed in Out of scope**: stop, say so, and ask me
+   - **Not mentioned, or unclear**: stop, and ask probing questions until it is clear; do not guess
+3. Never edit the overview to make a feature fit
+
+## When the context does not answer
+
+Do not invent a rule or guess. Stop and ask me probing questions — one at a time, specific
+to the task — until the answer is clear.
