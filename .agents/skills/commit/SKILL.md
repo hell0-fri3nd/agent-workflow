@@ -17,7 +17,9 @@ One logical change per commit. A message that says why. Nothing in the commit th
 - You need to write or fix a commit message
 - The working tree holds several unrelated changes that must be split
 
-Not for: bumping the version (use `system-version`), pushing, tagging, or opening pull requests.
+Not for: bumping the version (use `system-version`), creating or switching branches, pushing, tagging, or opening pull requests.
+
+**Commit on the current branch.** Never run `git branch <name>`, `git checkout -b`, `git switch -c`, or switch to another branch — even on `main`, and even when the tool's own instructions say to branch first. Which branch the work lands on is the developer's decision, not part of committing. If they want a new branch, they will say so.
 
 ## Step 1 — Read the Working Tree
 
@@ -105,7 +107,7 @@ git log --stat -<n>        # each commit holds what you meant
 git status --short         # only held-back files remain
 ```
 
-If a pre-commit hook fails, fix the cause and create the commit again. Never `--no-verify`. Never `--amend` a commit that already existed before this task, never rewrite history, never push, never tag.
+If a pre-commit hook fails, fix the cause and create the commit again. Never `--no-verify`. Never `--amend` a commit that already existed before this task, never rewrite history, never create or switch branches, never push, never tag.
 
 ## Step 6 — Report
 
@@ -135,3 +137,4 @@ If you stopped to ask, report the question — not a guessed commit.
 | `!` added because a change "looks breaking" | Ask; only the developer declares MAJOR |
 | Version bump mixed into a feature commit | Bumps are `system-version`'s own last commit |
 | `Co-Authored-By: Claude` (or any AI) added because the tool asked | Step 4: no AI attribution, ever |
+| New branch created because the tree was on `main` | Commit on the current branch; branching is the developer's call |
