@@ -12,6 +12,7 @@ Skills follow the open [Agent Skills](https://agentskills.io/specification) form
 | `system-version` | Deciding and applying the next version of a Next.js frontend |
 | `api-context` | Creating the context files, `AGENTS.md` and `CLAUDE.md` for a standalone FastAPI API |
 | `web-context` | Creating the context files, `AGENTS.md` and `CLAUDE.md` for a Next.js frontend |
+| `monorepo-context` | Creating the root `AGENTS.md` and `CLAUDE.md`, and the root, `api/` and `web/` context files, for a FastAPI and Next.js monorepo, from one interview. |
 
 This list grows whenever a prompt becomes a habit. See [Turning a prompt into a skill](#turning-a-prompt-into-a-skill).
 

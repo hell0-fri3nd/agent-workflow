@@ -15,7 +15,7 @@ Never retype a template. The script copies them byte for byte; you only ever edi
 
 - A new or existing repository that is a single FastAPI application needs its context
 - Someone asks for `AGENTS.md`, `CLAUDE.md`, or the `context/` folder for an API
-- In a monorepo with both `api/` and `web/`: the script refuses the monorepo root; run it inside `api/`
+- Not for a monorepo with both `api/` and `web/`: use `monorepo-context`. The script refuses a monorepo root; run it inside `api/` only when the developer wants the API's context alone
 
 ## What It Writes
 

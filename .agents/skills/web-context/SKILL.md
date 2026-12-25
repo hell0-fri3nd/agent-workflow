@@ -15,7 +15,7 @@ Never retype a template. The script copies them byte for byte; you only ever edi
 
 - A new or existing repository that is a single Next.js application needs its context
 - Someone asks for `AGENTS.md`, `CLAUDE.md`, or the `context/` folder for a web app
-- In a monorepo with both `api/` and `web/`: the script refuses the monorepo root; run it inside `web/`. The API's context comes from the `api-context` skill
+- Not for a monorepo with both `api/` and `web/`: use `monorepo-context`. The script refuses a monorepo root; run it inside `web/` only when the developer wants the web app's context alone
 
 ## What It Writes
 
