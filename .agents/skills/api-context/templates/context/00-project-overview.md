@@ -33,18 +33,12 @@ _To be defined._
 | Domain | Responsible for |
 |--------|-----------------|
 
-## Business rules
-<!-- open: rules that hold across a domain or between domains — limits, approvals, states and who moves them -->
-_To be defined._
-
-## Non-functional requirements
-<!-- open: users, peak requests, records per year, response time, availability, how long data is kept — with numbers where known -->
-_To be defined._
-
 ## Where to read next
 
+- [01-product-requirements.md](01-product-requirements.md) — functional requirements, business
+  rules, non-functional requirements, data, integrations, constraints
 - [02-architecture.md](02-architecture.md) — stack, layers and folder structure
-- [03-api-design.md](03-api-design.md) — resources, errors, lists, endpoints
-- [04-schema.md](04-schema.md) — tables, naming and audit columns
-- [05-coding-rules.md](05-coding-rules.md) — how the Python is written
+- [03-coding-rules.md](03-coding-rules.md) — how the Python is written
+- [04-api-design.md](04-api-design.md) — resources, errors, lists, endpoints
+- [05-schema.md](05-schema.md) — naming, normalization, indexes, audit columns, `audit_events`
 - [06-security.md](06-security.md) — OWASP API Top 10, JWT, secrets, logging

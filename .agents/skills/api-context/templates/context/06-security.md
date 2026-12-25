@@ -32,7 +32,7 @@ Every request except `GET /api/v1/health` passes through
    issuer or audience token → `401`
 4. Builds `CurrentUser` from the claims — `sub` as the id, `roles` as the roles. It does
    not load a user from the database
-5. Logs every rejection to `system_logs` as `access_denied`, without the token
+5. Logs every rejection to `audit_events` as `access.denied`, without the token
 
 | Token | Lifetime | Issued and stored by | Seen by the API |
 |-------|----------|----------------------|-----------------|
@@ -45,11 +45,12 @@ verifies old tokens until they expire.
 
 ## Input and data
 
-- SQL only through SQLModel `select` expressions or bound parameters — never an f-string in a query
+- SQL only through SQLAlchemy `select` expressions or bound parameters — never an f-string in a query
 - Every input validated by Pydantic before it reaches a service
 - File uploads: size limit, content type checked by content not by name, stored outside the
   web root under a generated name
-- Personal data returned only to those who need it; never logged
+- Personal data returned only to those who need it; never logged, except the actor and
+  client fields of `audit_events`
 
 ## Secrets
 
@@ -59,7 +60,7 @@ verifies old tokens until they expire.
 
 ## Logging
 
-- Every security event to `system_logs` — see [04-schema.md](04-schema.md)
+- Every security event and every change to business data goes to `audit_events` — see [05-schema.md](05-schema.md)
 - Never log a password, token, key, full card number, or the `Authorization` header
 - Every log line carries the `request_id`
 

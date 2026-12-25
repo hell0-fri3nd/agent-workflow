@@ -76,10 +76,10 @@ GET /api/v1/purchase-orders?page=1&size=20&sort=-created_at&status=open
 1. Requires a valid JWT, except `GET /api/v1/health`
 2. Checks permission in the service before acting, not only in the router
 3. Takes and returns Pydantic models — `response_model` is always declared
-4. Never returns a SQLModel table, a token, or an internal id the
+4. Never returns a SQLAlchemy model, a token, or an internal id the
    client does not need
-5. Writes an audit row on create, update and delete
-6. Sends `X-Request-ID` on every response
+5. Writes an `audit_events` row on create, update, delete and named actions
+6. Sends `X-Request-ID`, a UUID, on every response
 7. Is documented in OpenAPI with a summary and its error responses
 
 ## Adding a domain or a resource
@@ -90,7 +90,7 @@ A new domain:
    `api.py` (`ROUTERS = [...]`)
 2. Name it as a plural `snake_case` noun: `procurement` is a domain, `purchase_orders` a resource
 3. Mount its `ROUTERS` in `app/main.py` under `/api/v1`
-4. Add it to [01-project-overview.md](01-project-overview.md) — Domains
+4. Add it to [00-project-overview.md](00-project-overview.md) — Domains
 
 A new resource inside a domain:
 
@@ -101,8 +101,8 @@ A new resource inside a domain:
    `/api/v1/purchase-orders`
 3. Add the router to the domain's `ROUTERS` in `api.py`
 4. `__init__.py` exports the router, service, schemas and dependencies in `__all__` — not the models
-5. Tables inherit `AuditBase` from `core/models.py` with `table=True`; names follow
-   [04-schema.md](04-schema.md). Import the models in `alembic/env.py`
+5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__`; names follow
+   [05-schema.md](05-schema.md). Import the models in `alembic/env.py`
 6. Raise the exceptions in `core/exceptions.py`; add a mapping in `core/errors.py` only for a new kind
 7. Write the Alembic revision for its tables. Do not run it — see [AGENTS.md](../AGENTS.md)
 

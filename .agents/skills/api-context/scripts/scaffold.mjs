@@ -4,14 +4,20 @@
 //
 //   node scaffold.mjs check [--root <dir>]
 //   node scaffold.mjs write [--root <dir>] [--overwrite <target>]...
+//   node scaffold.mjs budget [--root <dir>]     estimated tokens per context file
 //
-// Targets are paths relative to the root, with forward slashes: context/05-coding-rules.md
+// Targets are paths relative to the root, with forward slashes: context/03-coding-rules.md
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "../templates");
+
+// Standard budget per context file, fixed text included. Tokens are estimated.
+const BUDGET = 3000;
+const BUDGETS = { "context/05-schema.md": 4000 };
+const CHARS_PER_TOKEN = 4;
 
 // AGENTS.md and CLAUDE.md are stored as .tmpl so the agent tools do not load
 // them as instructions while someone edits this skill.
@@ -46,8 +52,8 @@ const isDir = (path) => existsSync(path) && statSync(path).isDirectory();
 
 function main() {
   const { command, root, overwrite } = parse(process.argv.slice(2));
-  if (!["check", "write"].includes(command)) {
-    console.error("usage: node scaffold.mjs check|write [--root <dir>] [--overwrite <target>]...");
+  if (!["check", "write", "budget"].includes(command)) {
+    console.error("usage: node scaffold.mjs check|write|budget [--root <dir>] [--overwrite <target>]...");
     process.exit(2);
   }
 
@@ -63,6 +69,19 @@ function main() {
   const files = plan(root);
   if (command === "check") {
     console.log(JSON.stringify({ root, files }, null, 2));
+    return;
+  }
+
+  if (command === "budget") {
+    const sizes = files
+      .filter(({ target, exists }) => exists && target.startsWith("context/"))
+      .map(({ target }) => {
+        const text = readFileSync(join(root, target), "utf8").replace(/\r\n/g, "\n");
+        const tokens = Math.ceil(text.length / CHARS_PER_TOKEN);
+        const budget = BUDGETS[target] ?? BUDGET;
+        return { target, tokens, budget, over: tokens > budget };
+      });
+    console.log(JSON.stringify({ root, files: sizes }, null, 2));
     return;
   }
 

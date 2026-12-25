@@ -111,7 +111,7 @@ common use in this codebase:
 
 Do not:
 
-- Override `__eq__` or `__hash__` on SQLModel tables — a row's identity is its `id`
+- Override `__eq__` or `__hash__` on SQLAlchemy models — a row's identity is its `id`
 - Use `__del__` for cleanup — use a context manager
 - Use `__getattr__` / `__setattr__` for magic attributes — it hides typos and breaks type checking
 - Add an operator a reader would have to look up — `order + line` is not obvious; `order.add_line(line)` is
@@ -139,9 +139,9 @@ class PurchaseOrderService:
     async def get(self, order_id: UUID) -> PurchaseOrder:
         statement = select(PurchaseOrder).where(
             PurchaseOrder.id == order_id,
-            col(PurchaseOrder.deleted_at).is_(None),
+            PurchaseOrder.deleted_at.is_(None),
         )
-        if (order := (await self.session.exec(statement)).first()) is None:
+        if (order := (await self.session.scalars(statement)).first()) is None:
             raise NotFoundError("purchase_order_not_found", "Purchase order not found.")
         return order
 
@@ -154,14 +154,15 @@ PurchaseOrderServiceDep = Annotated[PurchaseOrderService, Depends()]
   see [02-architecture.md](02-architecture.md) — When a file outgrows one responsibility
 - A service class takes its dependencies in `__init__` and is injected with `Depends()`
 - A dependency class with configuration implements `__call__`
-- Tables in `models.py` inherit `AuditBase` from `core/models.py` and set `table=True`
+- Tables in a resource's `models.py` inherit `AuditBase` from `core/models.py` (`__abstract__ = True`) and set
+  `__tablename__`; columns are `Mapped[...]` with `mapped_column`, never a bare `Column`
 - A table is never returned from an endpoint — the router returns a `<Thing>Read` schema
 
 ## Pydantic on every way in and out
 
 1. Every request body, query model, and response is a Pydantic class in the resource's `schemas.py`
 2. Separate classes per direction: `<Thing>Create`, `<Thing>Update`, `<Thing>Read` — never
-   one class for all three, and never the SQLModel table
+   one class for all three, and never the SQLAlchemy model
 3. `model_config = ConfigDict(extra="forbid")` on input classes, so unknown fields are refused
 4. `from_attributes=True` on read classes built from table rows
 5. Constrain fields where they are declared: `Field(min_length=1, max_length=200)`,
@@ -180,8 +181,8 @@ PurchaseOrderServiceDep = Annotated[PurchaseOrderService, Depends()]
 
 - Endpoints, services and dependencies are `async def` when they await I/O; never call
   blocking I/O inside one
-- Use the async SQLModel session (`AsyncSession` from `sqlmodel.ext.asyncio.session`) and
-  an async HTTP client (`httpx.AsyncClient`)
+- Use `AsyncSession` from `sqlalchemy.ext.asyncio`, made by `async_sessionmaker` with
+  `expire_on_commit=False`, and an async HTTP client (`httpx.AsyncClient`)
 
 ## Formatting
 

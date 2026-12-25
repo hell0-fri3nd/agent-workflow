@@ -10,7 +10,7 @@ see [AGENTS.md](../AGENTS.md).
 _To be defined._
 
 ## Project-specific decisions
-<!-- open: decisions that differ from or add to the sections below — background jobs, caching, file storage, external clients -->
+<!-- open: decisions that differ from or add to the sections below — the ORM if not SQLAlchemy, background jobs, caching, file storage, external clients -->
 _To be defined._
 
 ## Stack
@@ -20,7 +20,7 @@ _To be defined._
 | Language | Python 3.12+ |
 | Framework | FastAPI |
 | Database | PostgreSQL |
-| Tables and queries | SQLModel (`table=True` models, `select`, async session) |
+| Tables and queries | SQLAlchemy 2.0 (`Mapped` models, `select`, `AsyncSession`); SQLModel only when chosen under Project-specific decisions |
 | Migrations | Alembic |
 | Validation and settings | Pydantic v2, `pydantic-settings` |
 | Tokens | PyJWT — validation only; the API never issues a token |
@@ -37,7 +37,7 @@ the business (`identity`, `procurement`, `billing`). A domain holds one or more
 resource is split into **layers**.
 
 ```
-HTTP ─▶ router ─▶ service ─▶ model (SQLModel table) ─▶ PostgreSQL
+HTTP ─▶ router ─▶ service ─▶ model (SQLAlchemy) ─▶ PostgreSQL
           │          │
        schemas    business rules
           │
@@ -50,7 +50,7 @@ HTTP ─▶ router ─▶ service ─▶ model (SQLModel table) ─▶ PostgreSQ
 | Schemas | `schemas.py` | Pydantic classes for every request and response | Database access |
 | Service | `services.py` | Service classes: business rules, use cases and queries for this resource; owns the transaction | HTTP types (`Request`, `HTTPException`) |
 | Dependencies | `dependencies.py` | Dependency classes for `Depends`: the service, permission checks, filters, the current resource by id | Business rules |
-| Model | `models.py` | SQLModel tables for this resource | Logic beyond the mapping |
+| Model | `models.py` | SQLAlchemy models for this resource | Logic beyond the mapping |
 
 Rules:
 
@@ -83,9 +83,9 @@ Rules:
 │   │   ├── security.py          # JWT validation, CurrentUser from the token's claims
 │   │   ├── exceptions.py        # NotFoundError, ConflictError, PermissionDeniedError ...
 │   │   ├── errors.py            # exception → HTTP error mapping
-│   │   ├── audit.py             # audit and system log writers
+│   │   ├── audit.py             # the one writer of audit_events
 │   │   ├── pagination.py        # Page[T], PageParams
-│   │   └── models.py            # AuditBase: the audit columns every table inherits
+│   │   └── models.py            # Base with the naming convention; AuditBase: the audit columns; AuditEvent
 │   └── domains/
 │       └── <domain>/
 │           ├── __init__.py      # from .api import ROUTERS
@@ -96,7 +96,7 @@ Rules:
 │               ├── schemas.py       # Pydantic classes
 │               ├── services.py      # service classes
 │               ├── dependencies.py  # dependency classes
-│               └── models.py        # SQLModel tables
+│               └── models.py        # SQLAlchemy models
 └── tests/
     ├── unit/<domain>/<resource>/
     └── integration/<domain>/<resource>/
@@ -106,7 +106,7 @@ Naming: domains and resources are plural `snake_case` folders. A resource's rout
 its own path in kebab-case — `APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])`
 — and `main.py` mounts it under `/api/v1`.
 
-Adding a domain or a resource is described in [03-api-design.md](03-api-design.md).
+Adding a domain or a resource is described in [04-api-design.md](04-api-design.md).
 
 ## When a file outgrows one responsibility
 

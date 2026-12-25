@@ -1,5 +1,9 @@
 # Interview
 
+The interview writes two files: `context/00-project-overview.md` and
+`context/01-product-requirements.md`. Every later context file is derived from these two, so
+an answer missing here is a gap everywhere.
+
 One open question first, then probing questions until every item on the checklist below is
 satisfied. **There is no question limit.** The interview ends only when the checklist is
 complete, or when the developer explicitly leaves an item open.
@@ -20,10 +24,13 @@ After every answer:
 1. **Map** the answer onto the checklist. An item is **satisfied** only when you could write
    it down without guessing — concrete names, roles, states, numbers. A mention is not enough
 2. **Pick the biggest gap** — the first unsatisfied item in checklist order, unless the last
-   answer opened a thread worth pulling now
+   answer opened a thread worth pulling now. Items for a file the developer kept are not asked
 3. **Ask one probing question** about it. One question per message
 4. **Show progress** on one line above the question:
-   `Overview 6/9 · Architecture 2/13 · Schema 1/7`
+   `Overview 6/6 · Requirements 3/9`
+
+A later answer can reopen an item — a new role, a new rule, a contradiction. Go back and probe
+it until it is satisfied again.
 
 Repeat until every item is satisfied or left open by the developer. Then go to Playback.
 
@@ -49,12 +56,12 @@ you have asked enough is not a reason to stop.
 | Is "I'm not sure" | Offer two or three concrete options with their trade-off and ask which fits |
 | Contradicts an earlier answer | Quote both and ask which is right |
 
-For the schema, propose instead of asking from a blank page: "From what you described I
+For the data (P5), propose instead of asking from a blank page: "From what you described I
 see these entities: … What is missing, and what is not really a thing of its own?"
 
 ## 4. The checklist
 
-### Project overview → `context/01-project-overview.md`
+### Project overview → `context/00-project-overview.md`
 
 | # | Satisfied when you know |
 |---|-------------------------|
@@ -64,74 +71,39 @@ see these entities: … What is missing, and what is not really a thing of its o
 | O4 | What the first release delivers |
 | O5 | What is out of scope |
 | O6 | The domains, each with what it is responsible for |
-| O7 | The business rules: limits, approvals, states and who moves them |
-| O8 | Load and data: users, peak requests, records per year — rough numbers |
-| O9 | Response-time or uptime targets, and how long data must be kept |
 
-### Architecture → `context/02-architecture.md` (Architecture setup, Project-specific decisions)
-
-The stack and layers are fixed — never ask about them, except the ORM (A7).
+### Product requirements → `context/01-product-requirements.md`
 
 | # | Satisfied when you know |
 |---|-------------------------|
-| A1 | Work outside a request — scheduled jobs, email, imports, reports — or that there is none |
-| A2 | Every outside system it calls, what for, and what happens when it is down — or that there is none |
-| A3 | File storage — what, how large, who may see it — or that there is none |
-| A4 | Caching or live updates needed — or that neither is |
-| A5 | Where it runs, and how many instances |
-| A6 | Decisions or constraints already fixed by the developer or their organisation |
-| A7 | The ORM: SQLModel (the default) or SQLAlchemy |
+| P1 | Every functional requirement behind the in-scope list: the domain, which role does what, and how to tell it is done, including when it is rejected or invalid |
+| P2 | The business rules: limits, approvals, states and who moves them |
+| P3 | Load and data: users, peak requests, records per year — rough numbers |
+| P4 | Response-time or uptime targets, and how long data must be kept, including anything that must be hard-deleted |
+| P5 | The data: every entity, confirmed by the developer; how entities relate and whether a child can exist alone; the money, quantities and dates a rule depends on |
+| P6 | For each entity: what must be unique and within what, and who may see a given row — everyone, its owner, a team, an organisation |
+| P7 | Every outside system it calls, what for, and what happens when it is down — or that there is none |
+| P8 | Work outside a request (scheduled jobs, email, imports, reports), file storage (what, how large, who may see it), and caching or live updates — or that there is none |
+| P9 | Where it runs and how many instances, the BFF's issuer, audience and public-keys URL, and any tool or decision already fixed by the developer or their organisation |
 
-Architecture setup — what a person runs to go from an empty folder to a running, checked API:
-
-| # | Satisfied when you know |
-|---|-------------------------|
-| A8 | The package manager and Python version, and whether the lock file is committed |
-| A9 | How PostgreSQL runs locally — Docker, a local install, a shared server — and how the app connects |
-| A10 | How the environment is supplied — `.env` locally, and where secrets come from elsewhere |
-| A11 | How migrations are created and applied, by whom, and when — locally, in CI, on deploy |
-| A12 | How the app is run in development and in production, and the checks before a change is done — formatter, linter, type checker, tests |
-| A13 | The BFF's issuer, the API's audience, and the URL of the BFF's public keys — per environment |
-
-If A7 is SQLAlchemy, write under Project-specific decisions: tables are SQLAlchemy 2.0
-models (`DeclarativeBase`, `Mapped[...]`, `mapped_column`) queried with `select` and an
-`AsyncSession` from `sqlalchemy.ext.asyncio`; `alembic/env.py` sets
-`target_metadata = Base.metadata`; and wherever a context file says SQLModel, read
-SQLAlchemy.
-
-When the developer is unsure, offer these as the default and ask them to confirm or change it:
-`uv` with Python 3.12 and a committed `uv.lock`; PostgreSQL in Docker Compose; `.env` from
-`.env.example`; `uv run alembic init -t async alembic`, then `alembic revision --autogenerate`
-and `alembic upgrade head` run by a person; `uv run fastapi dev app/main.py` in development
-and `uv run fastapi run app/main.py` in production; `ruff format`, `ruff check` and `pytest`.
-
-### Schema → `context/04-schema.md` (Suggested tables)
-
-| # | Satisfied when you know |
-|---|-------------------------|
-| S1 | The entities, confirmed by the developer |
-| S2 | Every relationship: one-to-many or many-to-many, and whether the child can exist alone |
-| S3 | The states of each entity with a lifecycle |
-| S4 | What must be unique, and within what (system-wide, per owner, per year) |
-| S5 | Who may see a given row — everyone, its owner, a team, an organisation |
-| S6 | Money, quantities and dates that a rule depends on |
-| S7 | What is kept for a legal period, and anything that must be hard-deleted |
+The stack and layers are fixed — do not ask about them. Setup choices the developer does not
+raise (package manager, local database, ORM) take the defaults in `derive.md`; do not ask
+about those either. The ORM is SQLAlchemy unless the developer chooses SQLModel; the playback
+shows it so they can change it.
 
 ## 5. Playback
 
-When the checklist is done, play back all three in one message:
+When the checklist is done, play back both files in one message:
 
-- **Overview** — project, roles table, main flow, in scope, out of scope, domains table,
-  business rules, numbers
-- **Architecture** — a table: concern, decision, reason; then the setup as numbered steps
-  with the exact commands
-- **Schema** — the draft table (table, purpose, key columns, relations), following the
-  file's naming rules; audit columns are implied, not listed
+- **Overview** — project, roles table, main flow, in scope, out of scope, domains table
+- **Requirements** — the functional requirements table, business rules, non-functional numbers,
+  data, integrations and background work, constraints and decisions
+- **ORM** — "SQLAlchemy (default). Say so if you want SQLModel instead." A choice of SQLModel is
+  written under Constraints and decisions
 - **Left open** — every item the developer chose to leave open
+
+Write the playback at the length the files will have: each context file has a token budget,
+fixed text included (see `SKILL.md`, Step 6).
 
 Ask: "Is this right, and is anything missing?" A correction is a new answer: map it, and
 probe again if it opens a gap. Write the files only after the developer confirms.
-
-Other open sections — Endpoints in `03-api-design.md`, Project-specific security in
-`06-security.md` — are filled only where the answers already cover them. Otherwise list them
-as still open in the report.
