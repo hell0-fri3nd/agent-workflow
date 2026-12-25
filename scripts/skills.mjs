@@ -14,6 +14,16 @@ const SKILLS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../.agents/
 // 1-64 chars, lowercase/digits/hyphens, no leading, trailing or double hyphen.
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+// Progressive-disclosure budgets. Metadata loads every session for every
+// skill; the body loads only when the skill triggers; bundled files
+// (references/, scripts/, assets/) cost nothing until the body points to them.
+const METADATA_MAX_TOKENS = 100;
+const BODY_MAX_TOKENS = 5000;
+const BODY_MAX_LINES = 500;
+
+// Rough estimate: ~4 characters per token for English prose.
+const tokens = (text) => Math.ceil(text.length / 4);
+
 function frontmatter(text) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) return null;
@@ -36,7 +46,8 @@ function validate() {
     const before = errors;
     const file = join(SKILLS_DIR, skill, "SKILL.md");
     if (!existsSync(file)) { fail(skill, "missing SKILL.md"); continue; }
-    const fm = frontmatter(readFileSync(file, "utf8"));
+    const text = readFileSync(file, "utf8");
+    const fm = frontmatter(text);
     if (!fm) { fail(skill, "missing --- frontmatter ---"); continue; }
     if (!fm.name) fail(skill, "missing name");
     else {
@@ -45,7 +56,16 @@ function validate() {
     }
     if (!fm.description) fail(skill, "missing description");
     else if (fm.description.length > 1024) fail(skill, `description is ${fm.description.length} chars (max 1024)`);
-    if (errors === before) console.log(`  ✓ ${skill}`);
+
+    const meta = tokens(`${fm.name ?? ""} ${fm.description ?? ""}`);
+    if (meta > METADATA_MAX_TOKENS) fail(skill, `name + description is ~${meta} tokens (max ~${METADATA_MAX_TOKENS})`);
+    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+    const bodyTokens = tokens(body);
+    const bodyLines = body.split(/\r?\n/).length;
+    if (bodyTokens > BODY_MAX_TOKENS) fail(skill, `SKILL.md body is ~${bodyTokens} tokens (max ~${BODY_MAX_TOKENS}); move detail into references/`);
+    if (bodyLines > BODY_MAX_LINES) fail(skill, `SKILL.md body is ${bodyLines} lines (max ${BODY_MAX_LINES}); move detail into references/`);
+
+    if (errors === before) console.log(`  ✓ ${skill}  (metadata ~${meta} tok, body ~${bodyTokens} tok / ${bodyLines} lines)`);
   }
   return errors;
 }
