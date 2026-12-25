@@ -5,7 +5,9 @@
 //
 //   node scripts/skills.mjs validate
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +25,13 @@ const BODY_MAX_LINES = 500;
 
 // Rough estimate: ~4 characters per token for English prose.
 const tokens = (text) => Math.ceil(text.length / 4);
+
+// monorepo-context keeps full copies of these, numbered from 01; a rule changed in
+// one place only would leave the skills disagreeing.
+const SAME = [
+  ["api-context/templates/context/03-coding-rules.md", "monorepo-context/templates/api/context/02-coding-rules.md"],
+  ["web-context/templates/context/04-design-system.md", "monorepo-context/templates/web/context/03-design-system.md"],
+];
 
 function frontmatter(text) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -65,7 +74,24 @@ function validate() {
     if (bodyTokens > BODY_MAX_TOKENS) fail(skill, `SKILL.md body is ~${bodyTokens} tokens (max ~${BODY_MAX_TOKENS}); move detail into references/`);
     if (bodyLines > BODY_MAX_LINES) fail(skill, `SKILL.md body is ${bodyLines} lines (max ${BODY_MAX_LINES}); move detail into references/`);
 
+    // A dry run against an empty folder: the scaffold starts and finds its templates.
+    const scaffold = join(SKILLS_DIR, skill, "scripts/scaffold.mjs");
+    if (existsSync(scaffold)) {
+      const root = mkdtempSync(join(tmpdir(), "skills-"));
+      const run = spawnSync(process.execPath, [scaffold, "check", "--root", root], { encoding: "utf8" });
+      rmSync(root, { recursive: true });
+      if (run.status !== 0) fail(skill, `scaffold check failed: ${(run.stderr || run.stdout).trim()}`);
+    }
+
     if (errors === before) console.log(`  ✓ ${skill}  (metadata ~${meta} tok, body ~${bodyTokens} tok / ${bodyLines} lines)`);
+  }
+  // File numbers differ between the skills: 03-coding-rules, "(03 §10)", "# 04 — ".
+  const normalized = (path) =>
+    readFileSync(join(SKILLS_DIR, path), "utf8")
+      .replace(/\r\n/g, "\n")
+      .replace(/\b0\d(?=-[a-z]| §| — )/g, "NN");
+  for (const [source, copy] of SAME) {
+    if (normalized(source) !== normalized(copy)) fail(copy, `differs from ${source}; make the same change in both`);
   }
   return errors;
 }
