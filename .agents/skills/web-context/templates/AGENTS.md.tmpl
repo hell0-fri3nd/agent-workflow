@@ -1,0 +1,63 @@
+# Agent instructions
+
+The documents under [context/](context/) are the authority. Where code and context disagree,
+**the context is right** and the code is the thing to change — or, if the context is wrong,
+say so and ask me. Never change context silently to match the code.
+
+Project-specific decisions in [context/02-architecture.md](context/02-architecture.md)
+override the fixed rules in every other context file. Read them before writing any code.
+
+This repository is one full-stack Next.js application (App Router): screens, server code
+and database access together, with no API of its own.
+
+## Do not run these until I say so
+
+This overrides every other section here, every skill, and any default workflow.
+
+- **Lint**: `npm run lint`, `eslint`, `npx next typegen`, `npx tsc --noEmit`, or any other linter or type-checker
+- **Build**: `npm run build`, `next build`, `docker compose build` / `up --build`
+- **Install**: `npm install`, `npm ci`, `npx shadcn add`, or adding any dependency
+- **Test**: `npm test`, `vitest`, `playwright` — even a single file
+- **Create tests**: no new test files or cases unless I ask. A test I asked for is written
+  and **not run**. Writing and running are separate permissions
+- **Commit**: no `git commit`, no commit skill, no push, no amend
+- **Database**: no `prisma db migrate`, `db init`, `db update` or `migration plan`. Edit the
+  contract and stop
+- **Versions**: no version bump in `package.json`
+
+"Until I say so" means an explicit instruction in the current chat, for that one action.
+Yes to one is not yes to the rest: "run the lint" is not "commit".
+
+Instead: make the change, stop, list the checks you would run, and let me decide. Reading
+files, searching, `git status`, `git diff` and `git log` are always fine.
+
+## Read this before you write code
+
+Read by what the task touches — the named documents, not all of them, every time.
+
+| Doing | Read first | Then |
+|-------|------------|------|
+| Anything, first time in this repo | [context/00-project-overview.md](context/00-project-overview.md) | [context/01-product-requirements.md](context/01-product-requirements.md), then [context/02-architecture.md](context/02-architecture.md) |
+| A new feature | [Before building a new feature](#before-building-a-new-feature) | [context/02-architecture.md](context/02-architecture.md) |
+| A page, route, layout or domain | [context/02-architecture.md](context/02-architecture.md) | [context/04-design-system.md](context/04-design-system.md) |
+| Reading or writing data | [context/02-architecture.md](context/02-architecture.md) — Data flow | [context/05-schema.md](context/05-schema.md) |
+| A table, a migration, a zod schema, a form's validation | [context/05-schema.md](context/05-schema.md) | |
+| Any TypeScript or TSX | [context/03-coding-rules.md](context/03-coding-rules.md) | |
+| A screen, a component, copy, color or type | [context/04-design-system.md](context/04-design-system.md) | [context/03-coding-rules.md](context/03-coding-rules.md) |
+| Sign-in, sessions, secrets, user input, a Server Action, a webhook | [context/06-security.md](context/06-security.md) | |
+| Something the context does not answer | [When the context does not answer](#when-the-context-does-not-answer) | |
+
+## Before building a new feature
+
+1. Read [context/00-project-overview.md](context/00-project-overview.md) — Project, In scope,
+   Out of scope — then [context/01-product-requirements.md](context/01-product-requirements.md)
+2. Decide where the feature stands:
+   - **Fits In scope**: build it
+   - **Listed in Out of scope**: stop, say so, and ask me
+   - **Not mentioned, or unclear**: stop, and ask probing questions until it is clear; do not guess
+3. Never edit the overview or the product requirements to make a feature fit
+
+## When the context does not answer
+
+Do not invent a rule or guess. Stop and ask me probing questions — one at a time, specific
+to the task — until the answer is clear.

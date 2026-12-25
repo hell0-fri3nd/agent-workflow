@@ -11,6 +11,7 @@ Skills follow the open [Agent Skills](https://agentskills.io/specification) form
 | `commit` | Committing changes or writing commit messages |
 | `system-version` | Deciding and applying the next version of a Next.js frontend |
 | `api-context` | Creating the context files, `AGENTS.md` and `CLAUDE.md` for a standalone FastAPI API |
+| `web-context` | Creating the context files, `AGENTS.md` and `CLAUDE.md` for a Next.js frontend |
 
 This list grows whenever a prompt becomes a habit. See [Turning a prompt into a skill](#turning-a-prompt-into-a-skill).
 
