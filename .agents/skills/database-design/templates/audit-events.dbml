@@ -1,0 +1,43 @@
+Table audit.audit_events {
+  id uuid [pk, default: `gen_random_uuid()`]
+  occurred_at timestamptz [not null, default: `now()`]
+  recorded_at timestamptz [not null, default: `now()`]
+  occurred_date date [note: 'Generated from occurred_at, in UTC']
+  occurred_time time [note: 'Generated from occurred_at, in UTC']
+  action varchar(48) [not null, note: '<resource>.<verb>, e.g. invoice.approve']
+  outcome varchar(16) [not null, note: 'success, failure, denied']
+  severity varchar(16) [not null, note: 'info, warning, error, critical']
+  reason text
+  actor_type varchar(16) [not null, note: 'user, service, system, anonymous']
+  actor_id uuid
+  actor_email varchar(320)
+  actor_role varchar(32)
+  session_hash char(64)
+  target_type varchar(48)
+  target_id uuid
+  target_label text
+  changes jsonb [note: 'Changed fields only, with before and after']
+  source_ip inet
+  geo_country varchar(64)
+  geo_city varchar(128)
+  user_agent text
+  request_id uuid
+  http_method varchar(8)
+  http_path text
+  http_status integer
+  page_path text
+  service varchar(32) [not null]
+  source varchar(16) [note: 'web, api, job']
+  version varchar(32) [note: 'The application version']
+  environment varchar(16)
+
+  indexes {
+    occurred_at [name: 'ix_audit_events_occurred_at']
+    occurred_date [name: 'ix_audit_events_occurred_date']
+    request_id [name: 'ix_audit_events_request_id']
+    (action, occurred_at) [name: 'ix_audit_events_action_occurred_at']
+    (actor_id, occurred_at) [name: 'ix_audit_events_actor_id_occurred_at']
+    (target_type, target_id, occurred_at) [name: 'ix_audit_events_target_type_target_id_occurred_at']
+  }
+  Note: 'Append only. No foreign keys: an event outlives the row and the user it names'
+}
