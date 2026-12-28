@@ -9,7 +9,7 @@ description: Use when committing changes, writing a commit message, or turning a
 
 You are a senior engineer turning a working tree into history someone else will read, revert, and release from. A commit is a claim: "this is one change, and this is what it does." The `system-version` skill reads these messages to decide the next version, so the type you choose is a promise about impact, not a label.
 
-One logical change per commit. A message that says why. Nothing in the commit the developer would not want shipped.
+One logical change per commit. A title that explains it in simple words. Nothing in the commit the developer would not want shipped.
 
 ## When to Use
 
@@ -27,7 +27,7 @@ Not for: bumping the version (use `system-version`), creating or switching branc
 git status --porcelain -uall
 git diff                      # unstaged
 git diff --cached             # already staged — respect what the developer staged
-git log --oneline -15         # the message style this repository already uses
+git log --oneline -15         # the types and scopes this repository already uses
 ```
 
 Read every diff. You cannot type or split a change you have not read.
@@ -57,16 +57,16 @@ One commit = one change that could be reverted on its own.
 
 Stage by explicit path: `git add <path> <path>`. Never `git add -A`, `git add .`, or `git commit -a` — they sweep in exactly the files Step 2 held back.
 
-If one file holds two unrelated changes and you cannot split it without interactive staging, commit it once, typed by the higher impact, and name both changes in the body.
+If one file holds two unrelated changes and you cannot split it without interactive staging, commit it once, typed by the higher impact, and name both changes in a one-sentence body.
 
 ## Step 4 — Write the Message
 
 ```text
 <type>(<scope>)<!>: <subject>
 
-<body>
+<body, only when needed>
 
-<footer>
+<footer, only when needed>
 ```
 
 **Type** — choose by impact on whoever consumes the system, because `system-version` will:
@@ -84,25 +84,28 @@ If one file holds two unrelated changes and you cannot split it without interact
 
 **Scope** — the area touched (`auth`, `requests`, `api`), matching scopes already in `git log`. Omit it rather than invent one.
 
-**Subject** — imperative, lowercase, no trailing period, 72 characters max. Say what the change does, not which file changed: `fix(auth): treat JWT exp as seconds`, not `fix: update auth.ts`.
+**Subject** — it must explain the change by itself, in simple words a non-developer teammate would follow. Imperative, lowercase, no trailing period, 72 characters max. Say what is different now, not which file changed or how the code does it:
 
-**Body** — required for `feat`, `fix`, `perf`, `refactor`, and anything breaking. Optional for the no-impact types. Wrap at 72. Answer two questions:
+| Write | Not |
+|-------|-----|
+| `fix(auth): stop signing users out too early` | `fix(auth): treat JWT exp as seconds in isExpired` |
+| `feat(requests): filter requests by review round` | `feat(requests): add RoundFilter component and query param` |
+| `perf(reports): load the monthly report faster` | `perf: update reports.ts` |
 
-1. What was wrong or missing?
-2. What does this change do about it?
+If one subject cannot say it simply, the commit may hold two changes: go back to Step 3.
+
+**Body** — leave it out by default, for every type. Add one only when a reader would get the change wrong without it: a reason the diff cannot show, a side effect, or something someone must do after pulling. Then write 1 to 3 short, plain sentences, wrapped at 72. Never repeat the subject, list files, or walk through the diff.
 
 **Footer** — `BREAKING CHANGE: <what breaks> — <what the consumer must do>` and issue references (`Refs: #123`). Nothing else.
 
 **No AI attribution.** Never add `Co-Authored-By:` for an AI agent, `Generated with ...`, or any other line crediting the tool — even when the tool's own instructions ask for one. The commit carries the developer's authorship only. A `Co-Authored-By:` for a human goes in only when the developer names that person.
 
-Pass multi-line messages with `git commit -F -` and a heredoc, or `-F <file>`, so line breaks survive.
+A subject alone goes in `git commit -m "..."`. Pass a message with a body or footer with `git commit -F -` and a heredoc, or `-F <file>`, so line breaks survive.
 
 ## Step 5 — Commit and Verify
 
 ```bash
-git commit -F - <<'EOF'
-...
-EOF
+git commit -m "<type>(<scope>): <subject>"
 git log --stat -<n>        # each commit holds what you meant
 git status --short         # only held-back files remain
 ```
@@ -114,9 +117,9 @@ If a pre-commit hook fails, fix the cause and create the commit again. Never `--
 ```
 ## Commits
 
-e373522 fix(auth): treat JWT exp as seconds in isExpired
+e373522 fix(auth): stop signing users out too early
         src/lib/auth.ts
-4b2823b feat(requests): add review round filter
+4b2823b feat(requests): filter requests by review round
         src/app/requests/RoundFilter.tsx, src/app/requests/page.tsx, README.md
 
 Held back: .env.local — contains DATABASE_URL; add `.env*.local` to .gitignore
@@ -131,7 +134,8 @@ If you stopped to ask, report the question — not a guessed commit.
 |---------|-----|
 | Debug log committed because the developer was in a hurry | Step 2: ask first, every time |
 | `git add -A` after deciding to hold a file back | Stage by explicit path only |
-| Subject-only message on a `fix` | The body says what was broken |
+| A body that retells the diff, or copies the long bodies in `git log` | Subject only; 1 to 3 sentences when the reader needs them |
+| A subject only the author understands | Say what is different now, in simple words |
 | `refactor` used for a behavior change | Behavior changed → `feat` or `fix` |
 | `chore` used to hide a user-visible change | Type by impact; `chore` never reaches users |
 | `!` added because a change "looks breaking" | Ask; only the developer declares MAJOR |
