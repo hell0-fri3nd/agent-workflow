@@ -56,9 +56,9 @@ If nobody can answer, do not stop and do not settle it silently: write the draft
 
 **Domains**
 
-1. Take the domains from the overview, with its names. Each becomes one PostgreSQL schema
-2. User accounts go in the domain the context names for them (`identity` in a monorepo). When it names none and this database stores users, use `auth`. When another system owns users, there is no users table: a user is a `uuid` from the token
-3. `audit_events` is in every design, as `audit.audit_events`, with every column and index from the schema file
+1. Take the domains from the overview, with its names. Each becomes one PostgreSQL schema. `public` holds only `audit_events`
+2. User accounts go in the domain the context names for them (`auth` in a monorepo). When it names none and this database stores users, use `auth`. When another system owns users, there is no users table: a user is a `uuid` from the token
+3. `audit_events` is in every design, as `public.audit_events`, with every column and index from the schema file
 4. Each table has one owning domain: the one whose rules change it. Never a `common` or `shared` domain. When a table fits no domain in the overview (often the clinic, branch or organisation itself), ask which owns it, or whether it is a new domain
 
 **Tables**
@@ -114,7 +114,7 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 | Requirement | Tables |
 ````
 
-- One `## <domain>` section per domain, `audit` last. For `audit_events`, link to the schema file instead of listing its columns
+- One `## <domain>` section per domain, `public` last. For `audit_events`, link to the schema file instead of listing its columns
 - State the audit columns once, above the first table: which tables carry them, and which do not
 - A partial unique index goes under Indexes, with its `where`. A full unique constraint goes under Constraints
 - Mermaid entity names cannot contain a dot: write `billing_invoices["billing.invoices"]`
@@ -138,24 +138,24 @@ Fix what fails, then stop. Do not write models or migrations, edit the context f
 ## Database design (draft)
 
 Written:   docs/erd/database-design.md, docs/erd/database-design.dbml
-Domains:   scheduling (4), billing (3), audit (1) — 8 tables
+Domains:   scheduling (4), billing (3), public (1) — 8 tables
 Coverage:  FR-1 to FR-12, all covered
 DBML:      parses with @dbml/cli (or: not checked)
 Open:      2 questions — refunds, invoice numbering
-Conflicts: <schema file> puts audit_events in no schema; the design has audit.audit_events
+Conflicts: none
 
 View it: open https://dbdiagram.io/d and paste database-design.dbml into the editor.
-Next: when you approve it, copy the tables into <schema file> — Suggested tables.
+Next: when you approve it, list the tables by domain in <schema file> — Suggested tables. That file already points to the DBML.
 ```
 
-Under Conflicts, list each place where the schema file and the design disagree, usually a model shown without a PostgreSQL schema. Whoever writes the models needs the developer to settle it first.
+Under Conflicts, list each place where the schema file and the design disagree. Whoever writes the models needs the developer to settle it first.
 
 ## Common Mistakes
 
 | Mistake | Fix |
 |---------|-----|
 | Designing from the chat or the code because the context is missing | Stop and ask for the context first |
-| Tables without a domain, or in `public` | Always `<domain>.<table>`, in both files |
+| Tables without a domain, or in `public` (only `audit_events` is) | Always `<domain>.<table>`, in both files |
 | Turning a vague line ("refunds are handled") into a table silently | Ask; if nobody answers, list it under Open questions |
 | Leaving out `audit_events`, or shortening its columns | It is in every design, complete in the DBML |
 | Adding tables the requirements don't mention, "for later" | No requirement, no table |

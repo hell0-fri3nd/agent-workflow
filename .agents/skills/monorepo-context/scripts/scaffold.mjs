@@ -16,7 +16,11 @@ const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "../templates
 
 // Standard budget per context file, fixed text included. Tokens are estimated.
 const BUDGET = 3000;
-const BUDGETS = { "api/context/04-schema.md": 4000, "web/context/03-design-system.md": 4000 };
+const BUDGETS = {
+  "api/context/04-schema.md": 4000,
+  "web/context/01-architecture.md": 4000,
+  "web/context/03-design-system.md": 4000,
+};
 const CHARS_PER_TOKEN = 4;
 
 // templates/ mirrors the project. AGENTS.md and CLAUDE.md are stored as .tmpl so the agent tools do not load

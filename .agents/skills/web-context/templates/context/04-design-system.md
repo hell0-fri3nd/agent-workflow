@@ -175,7 +175,7 @@ _To be defined._
 
 ## 11. Components
 
-- **Where they live:** a component starts in its domain's `app/(<domain>)/_components/` folder. When a second domain needs it, move it to `components/custom/` (02 §4). shadcn primitives live in `components/ui/` and aren't hand-edited.
+- **Where they live:** a component starts in its domain's `_components/` folder. When a second domain needs it, move it to `components/custom/` (02 §4). shadcn primitives live in `components/ui/` and aren't hand-edited.
 - **Naming:** anything that isn't a shadcn primitive is `custom-<name>.tsx`, exporting `Custom<Name>`.
 - **Same thing, same component.** Before you write a new one, check whether one already does the job.
 

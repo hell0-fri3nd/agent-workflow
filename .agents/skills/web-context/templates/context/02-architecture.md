@@ -23,8 +23,9 @@ _To be defined._
 |---|---|
 | Framework | Next.js, App Router, React Server Components: full stack, one deployable app |
 | Language | TypeScript, `strict` on |
-| UI | shadcn/ui on Tailwind CSS, icons from `lucide-react` |
-| Database | PostgreSQL through Prisma ORM 8. An app whose backend is a separate API has neither: that is recorded under Project-Specific Decisions |
+| UI | shadcn/ui on Tailwind CSS |
+| Icons | `lucide-react`, the only icon library |
+| Database | PostgreSQL, newest stable major, through Prisma ORM 8. An app whose backend is a separate API has neither: that is recorded under Project-Specific Decisions |
 | Validation | zod — the only validator |
 | Client state | zustand, for UI state only |
 | Toasts | sonner |
@@ -47,23 +48,29 @@ in one repository and deploy together. There is no separate backend and no API o
 ├── .env.example                # every variable, no values
 ├── next.config.ts              # security headers
 ├── prisma.config.ts            # where the contract is, database connection
-├── proxy.ts                    # Content-Security-Policy with a nonce per request
+├── proxy.ts                    # guards protected pages, Content-Security-Policy with a nonce per request
 │
 │   # Entry points: what a request reaches first
 ├── app/
 │   ├── layout.tsx              # root: fonts (next/font), metadata, <Toaster />
 │   ├── globals.css             # tokens: the source of truth for color and fonts
 │   ├── not-found.tsx
-│   ├── (auth)/                 # one route group per domain (00 — Domains), e.g. (auth), (portal)
-│   │   ├── layout.tsx          # the domain's shell: centered card, wizard frame, sidebar + header
-│   │   ├── _components/        # components only this domain uses — not a route
-│   │   ├── _lib/               # helpers only this domain uses — not a route
+│   ├── page.tsx                # public pages sit directly in app/
+│   ├── about/
+│   ├── (auth)/                 # signing in: no session needed
+│   │   ├── layout.tsx
 │   │   └── sign-in/
-│   │       ├── page.tsx        # Server Component: reads through data/, renders the domain's components
-│   │       ├── loading.tsx     # skeleton in the page's shape
-│   │       └── error.tsx       # plain cause + an action
-│   └── (portal)/
-│       └── …                   # same shape
+│   └── (protected)/            # signed-in users only
+│       ├── onboarding/         # only when a requirement has onboarding
+│       └── (portal)/
+│           ├── layout.tsx      # the signed-in shell: sidebar, header
+│           └── <domain>/       # a real name (00 — Domains): procurement
+│               ├── _components/    # components only this domain uses — not a route
+│               ├── _lib/           # helpers only this domain uses — not a route
+│               └── purchase-orders/
+│                   ├── page.tsx    # Server Component: reads through data/, renders the domain's components
+│                   ├── loading.tsx # skeleton in the page's shape
+│                   └── error.tsx   # plain cause + an action
 ├── actions/                    # Server Actions, <resource>.ts: writes from our own screens
 │
 │   # Server: the only code that reaches the database
@@ -82,6 +89,7 @@ in one repository and deploy together. There is no separate backend and no API o
 ├── lib/
 │   ├── env.ts                  # environment variables, parsed once
 │   ├── session.ts              # server only: getCurrentUser()
+│   ├── routes.ts               # the public and sign-in paths; every other path is protected
 │   ├── errors.ts               # NotFoundError, ForbiddenError, ConflictError ...
 │   └── utils.ts                # cn(), formatters
 └── public/                     # static files and art
@@ -94,17 +102,21 @@ in one repository and deploy together. There is no separate backend and no API o
   `app/`, `actions/` or `components/`
 - When a `data/<resource>.ts` file holds more than one responsibility, it becomes a folder:
   `data/<resource>/approval.ts`, with an `index.ts` that exports the same names
-- Each domain is a route group under `app/`: `app/(<domain>)/`, kebab-case. The parentheses
-  keep the name out of the URL — `app/(auth)/sign-in/page.tsx` serves `/sign-in`
-- A domain's `layout.tsx` is its shell, and the place its pages share a session or role
-  check for redirects. That check is for the screen only: `data/` still checks every call
+- **Three route groups, no more:** `(auth)`, `(protected)` and `(portal)`. Ask me before adding
+  another. An app without sign-in has none: its domains sit directly in `app/`
+- **A domain is a real folder** in `(portal)/`, kebab-case. It is in the URL:
+  `/procurement/purchase-orders`. It never takes the name of a public page, `onboarding` or `api`
+- A screen that spans domains, such as `/dashboard`, sits directly in `(portal)/`
+- `proxy.ts` sends a visitor without a session to `/sign-in`, by the paths in `lib/routes.ts`,
+  because a route group is not part of the URL. With onboarding, `(portal)/layout.tsx` sends a
+  user who has not finished it to `/onboarding`. Both are navigation: `data/` still checks every call
 - `_components/` and `_lib/` start with `_`, so Next.js never treats them as routes
 - Pages hold no logic. A page reads through `data/`, then renders its domain's components
 - A component starts in its domain's `_components/`. When a second domain needs it, it moves
   to `components/custom/` in the same change
 - Code inside a domain imports its own files by relative path, and global folders by `@/`.
   A domain never imports another domain's files — shared code moves to a global folder
-- Two domains never serve the same URL: Next.js fails the build when two route groups
+- Two pages never serve the same URL: Next.js fails the build when two route groups
   resolve to the same path
 
 ## 5. Data Flow

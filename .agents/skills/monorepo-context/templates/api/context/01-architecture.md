@@ -18,12 +18,14 @@ _To be defined._
 | Concern | Choice |
 |---------|--------|
 | Language | Python 3.12+ |
+| Packages | Poetry, with a committed `poetry.lock` and `package-mode = false` |
 | Framework | FastAPI |
-| Database | PostgreSQL |
+| Database | PostgreSQL, newest stable major, through `asyncpg` |
 | Tables and queries | SQLAlchemy 2.0 (`Mapped` models, `select`, `AsyncSession`); SQLModel only when chosen under Project-specific decisions |
 | Migrations | Alembic |
 | Validation and settings | Pydantic v2, `pydantic-settings` |
 | Tokens and passwords | PyJWT, `argon2-cffi`. The API issues and validates its own tokens |
+| Live updates | SSE with `fastapi.sse`, fed by PostgreSQL `LISTEN/NOTIFY`, only when a requirement needs them |
 | Tests | `pytest`, `httpx` |
 
 Another library may be added when the stack does not cover a need. Add it to the table
@@ -32,7 +34,7 @@ above with the reason, in the same change that introduces it.
 ## Style: a modular monolith, domain driven and layered
 
 One deployable application. Inside it, the code is split by **domain** — a bounded area of
-the business (`identity`, `procurement`, `billing`). A domain holds one or more
+the business (`auth`, `procurement`, `billing`). A domain holds one or more
 **resources** — the things its endpoints expose (`purchase_orders`, `suppliers`). Each
 resource is split into **layers**.
 
@@ -69,9 +71,10 @@ Rules:
 api/
 ├── context/                     # these context documents
 ├── pyproject.toml
+├── poetry.lock
 ├── alembic.ini
 ├── alembic/
-│   ├── env.py                   # imports every resource's models so autogenerate sees them
+│   ├── env.py                   # imports every resource's models, include_schemas=True
 │   └── versions/
 ├── app/
 │   ├── main.py                  # create_app(): mounts every domain's ROUTERS under /api/v1
@@ -82,25 +85,28 @@ api/
 │   │   ├── exceptions.py        # NotFoundError, ConflictError, PermissionDeniedError ...
 │   │   ├── errors.py            # exception → HTTP error mapping
 │   │   ├── audit.py             # the one writer of audit_events
+│   │   ├── events/              # only with live updates: publish(), the listener, GET /events
 │   │   ├── pagination.py        # Page[T], PageParams
 │   │   └── models.py            # Base with the naming convention; AuditBase: the audit columns; AuditEvent
-│   └── domains/
-│       └── <domain>/
-│           ├── __init__.py      # from .api import ROUTERS
-│           ├── api.py           # ROUTERS = [<resource>_router, ...]
-│           └── <resource>/
-│               ├── __init__.py      # public surface: router, services, schemas, dependencies (__all__)
-│               ├── router.py        # endpoints
-│               ├── schemas.py       # Pydantic classes
-│               ├── services.py      # service classes
-│               ├── dependencies.py  # dependency classes
-│               └── models.py        # SQLAlchemy models
+│   └── <domain>/                # a real name: auth, procurement, billing
+│       ├── __init__.py          # from .api import ROUTERS
+│       ├── api.py               # ROUTERS = [<resource>_router, ...]
+│       └── <resource>/          # users, purchase_orders
+│           ├── __init__.py      # public surface: router, services, schemas, dependencies (__all__)
+│           ├── router.py        # endpoints
+│           ├── schemas.py       # Pydantic classes
+│           ├── services.py      # service classes
+│           ├── dependencies.py  # dependency classes
+│           └── models.py        # SQLAlchemy models
 └── tests/
     ├── unit/<domain>/<resource>/
     └── integration/<domain>/<resource>/
 ```
 
-Naming: domains and resources are plural `snake_case` folders. A resource's router declares
+A domain sits directly in `app/`, named after the business area its resources belong to. There
+is no `domains/` folder, and `core` is never a domain name.
+
+Naming: domains and resources are `snake_case` folders, resources plural. A resource's router declares
 its own path in kebab-case — `APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])`
 — and `main.py` mounts it under `/api/v1`.
 
@@ -172,7 +178,7 @@ browser ─(httpOnly cookies)─▶ web ─(Authorization: Bearer)─▶ API
 | Access | JWT, RS256 | 15 minutes | No |
 | Refresh | 256-bit random string, not a JWT | 7 days from sign-in | Only its SHA-256 hash, in `refresh_tokens` |
 
-- Users, roles, passwords and refresh tokens belong to the `identity` domain. Token and
+- Users, roles, passwords and refresh tokens belong to the `auth` domain. Token and
   password functions are in `core/security.py`
 - `sub` is the user id (it fills `created_by` and `updated_by`), `roles` says what they may
   do, and `sid` is the session: the refresh token's `family_id`

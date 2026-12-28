@@ -38,7 +38,7 @@ An open section is a `<!-- open: ... -->` comment followed by `_To be defined._`
 
 ```md
 ## Domains
-<!-- open: one row per domain — its route group under app/, e.g. (auth), (onboarding), (portal), and what it is responsible for -->
+<!-- open: one row per domain — its folder in app/(protected)/(portal)/, a real name in kebab-case such as procurement, and what it is responsible for. Sign-in screens are in (auth) -->
 _To be defined._
 ```
 
@@ -122,7 +122,7 @@ Once `00` and `01` are written, or if the developer kept them, read [derive.md](
 
 `context/03-coding-rules.md` has no open section and stays as copied.
 
-**Check the budget.** Each file in `context/` has a standard budget of **3,000 tokens**, fixed text included, because later sessions load these files whole. `context/04-design-system.md` and `context/05-schema.md` have 4,000, because their fixed rules alone take about 3,000 or more. After writing, run:
+**Check the budget.** Each file in `context/` has a standard budget of **3,000 tokens**, fixed text included, because later sessions load these files whole. `context/04-design-system.md` has 4,000 and `context/05-schema.md` has 5,000, because their fixed rules alone take about 3,000 and 3,700. After writing, run:
 
 ```bash
 node <skill>/scripts/scaffold.mjs budget
@@ -171,6 +171,7 @@ List every `_To be defined._` that remains: `grep -rn "_To be defined._" AGENTS.
 | Running it at a monorepo root | Run it inside `web/`; the context belongs to the web app |
 | Editing fixed text to suit this project | Fixed text is the same everywhere. Ask the developer |
 | Filling an open section with a plausible guess | Probe until it is clear, or leave `_To be defined._` |
+| Making a route group per domain | Only `(auth)`, `(protected)` and `(portal)`. A domain is a plain folder in `(portal)/`. Ask before adding another group |
 | Picking colors or fonts for the developer | Use what they said, then `docs/ui-ux/` if it exists, then the standard admin layout |
 | Not checking for `docs/ui-ux/` | Check before the first question. If it exists, read every file in it |
 | Asking several questions in one message | One question per message; probe the answer before the next |

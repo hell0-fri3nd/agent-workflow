@@ -1,7 +1,8 @@
 # 01 — Architecture
 
 How the web app is built: stack, folders, how data moves, and how a user stays signed in. How
-code is written is in `02-coding-rules.md`, and UI is in `03-design-system.md`. The business
+code is written is in `02-coding-rules.md`, UI is in `03-design-system.md`, and security is in
+`04-security.md`. The business
 rules, the database and the endpoints belong to [the API](../../api/context/01-architecture.md).
 
 ## 1. Architecture Setup
@@ -14,7 +15,7 @@ see [AGENTS.md](../../AGENTS.md).
 _To be defined._
 
 ## 2. Project-Specific Decisions
-<!-- open: decisions that differ from or add to the sections below — where it is hosted, an outside identity provider, live updates, file uploads, analytics, i18n -->
+<!-- open: decisions that differ from or add to the sections below — where it is hosted, an outside identity provider, which screens update live, file uploads, analytics, i18n -->
 _To be defined._
 
 ## 3. Stack
@@ -23,9 +24,11 @@ _To be defined._
 |---|---|
 | Framework | Next.js, App Router, React Server Components |
 | Language | TypeScript, `strict` on |
-| UI | shadcn/ui on Tailwind CSS, icons from `lucide-react` |
+| UI | shadcn/ui on Tailwind CSS |
+| Icons | `lucide-react`, the only icon library |
 | Data | The FastAPI app in `api/`, over HTTP, from the server only. No database and no ORM here |
-| Session | The API's access and refresh tokens, in `HttpOnly` cookies |
+| Session | BFF: this app keeps the API's access and refresh tokens, both in `HttpOnly` cookies |
+| Live updates | SSE through one route handler, only when a requirement needs them |
 | Validation | zod — the only validator |
 | Client state | zustand, for UI state only |
 | Toasts | sonner |
@@ -42,21 +45,28 @@ web/
 ├── context/                    # these context documents
 ├── .env.example                # every variable, no values
 ├── next.config.ts              # security headers
-├── proxy.ts                    # refreshes the tokens, sets the Content-Security-Policy
+├── proxy.ts                    # refreshes the tokens, guards protected pages, sets the Content-Security-Policy
 ├── app/
 │   ├── layout.tsx              # root: fonts (next/font), metadata, <Toaster />
 │   ├── globals.css             # tokens: the source of truth for color and fonts
 │   ├── not-found.tsx
-│   ├── (auth)/                 # one route group per domain (00 — Domains)
-│   │   ├── layout.tsx          # the domain's shell
-│   │   ├── _components/        # components only this domain uses — not a route
-│   │   ├── _lib/               # helpers only this domain uses — not a route
+│   ├── page.tsx                # public pages sit directly in app/
+│   ├── about/
+│   ├── (auth)/                 # signing in: no session needed
+│   │   ├── layout.tsx
 │   │   └── sign-in/
-│   │       ├── page.tsx        # Server Component
-│   │       ├── loading.tsx     # skeleton in the page's shape
-│   │       └── error.tsx       # plain cause + an action
-│   └── (portal)/
-│       └── …                   # same shape
+│   ├── (protected)/            # signed-in users only
+│   │   ├── onboarding/         # only when a requirement has onboarding
+│   │   └── (portal)/
+│   │       ├── layout.tsx      # the signed-in shell: sidebar, header
+│   │       └── <domain>/       # a real name, as in api/: procurement
+│   │           ├── _components/    # components only this domain uses — not a route
+│   │           ├── _lib/           # helpers only this domain uses — not a route
+│   │           └── purchase-orders/
+│   │               ├── page.tsx    # Server Component
+│   │               ├── loading.tsx # skeleton in the page's shape
+│   │               └── error.tsx   # plain cause + an action
+│   └── api/events/route.ts     # only with live updates (§8)
 ├── actions/                    # Server Actions, <resource>.ts; auth.ts: sign in, sign out
 ├── data/                       # server only: the one place that calls the API
 │   ├── api-client.ts           # apiFetch(): base URL, token, request id, errors, zod parsing
@@ -69,6 +79,7 @@ web/
 ├── lib/
 │   ├── env.ts                  # environment variables, parsed once
 │   ├── session.ts              # server only: the two cookies, getCurrentUser()
+│   ├── routes.ts               # the public and sign-in paths; every other path is protected
 │   ├── errors.ts               # the API's error shape → NotFoundError, ForbiddenError ...
 │   └── utils.ts                # cn(), formatters
 └── public/                     # static files and art
@@ -76,8 +87,14 @@ web/
 
 - Pages read and Server Actions write. Both are thin: take the input, call `data/`, return the
   result. Imports go one way: `app/` and `actions/` → `data/` → the API
-- Each domain is a route group, `app/(<domain>)/`, kebab-case. The parentheses keep the name
-  out of the URL. Two domains never serve the same URL
+- **Three route groups, no more:** `(auth)`, `(protected)` and `(portal)`. Ask me before adding
+  another
+- **A domain is a real folder** in `(portal)/`, kebab-case, named as in `api/`. It is in the URL:
+  `/procurement/purchase-orders`. It never takes the name of a public page, `onboarding` or `api`
+- A screen that spans domains, such as `/dashboard`, sits directly in `(portal)/`
+- `proxy.ts` sends a visitor without a session to `/sign-in`, by the paths in `lib/routes.ts`,
+  because a route group is not part of the URL. With onboarding, `(portal)/layout.tsx` sends a
+  user who has not finished it to `/onboarding`. Both are navigation; the API decides access
 - A component starts in its domain's `_components/`. When a second domain needs it, it moves
   to `components/custom/` in the same change. A domain never imports another domain's files
 
@@ -94,7 +111,7 @@ Write   form ─▶ actions/ ────────────┘
 | Read for a screen | Server Component → `data/` | Never from the browser |
 | Write from a screen | Server Action → `data/` | Then `revalidatePath` / `updateTag` |
 | Search, filter, sort, page | The URL → Server Component | The API filters and pages; the app passes the parameters on |
-| Refresh by itself | `router.refresh()` on a timer | The Server Component reads again |
+| Update by itself | A live event, then `router.refresh()` (§8) | The Server Component reads again |
 | Call the API | `apiFetch()` only | `import 'server-only'`, a timeout, and the response parsed with zod |
 | Validate input | `actions/` | The same zod schema the form uses. The API validates again and has the last word |
 | Decide what a user may do | The API | The app hides what the role can't use, for clarity only. It never decides alone |
@@ -107,13 +124,17 @@ writing have separate schemas, and limits match the API's. Ids are UUID strings,
 decimal string with its currency, never added up as a floating-point number. A response that
 fails its schema is an error, not a warning.
 
-**No API of our own.** A `route.ts` is added only when an outside service must call this app,
-or for a file download. It verifies the caller and calls `data/` like everything else.
+**No API of our own.** A `route.ts` is added only for live updates (§8), a file download, or
+an outside service that must call this app. It verifies the caller and calls `data/` like everything else.
 
 ## 6. Sign-In and Tokens
 
-The API issues the tokens; this app keeps them. **The browser holds them only as cookies its
-code cannot read.**
+This app is the **BFF** (backend for frontend). The API issues the tokens, and the Next.js server
+sets **both, always, as `HttpOnly` cookies**. The browser carries them but its code cannot read them.
+
+```
+browser ─ HttpOnly cookies ─▶ Next.js server (BFF) ─ Authorization: Bearer ─▶ API
+```
 
 | Cookie | Holds | Lifetime | Attributes |
 |---|---|---|---|
@@ -133,6 +154,8 @@ code cannot read.**
 5. **Sign out:** the Server Action calls `/auth/sign-out`, then deletes both cookies even if
    that call failed
 
+- Only `lib/session.ts` and `proxy.ts` set or delete these cookies, with one shared set of options.
+  The API returns the tokens in its response body, so sign-in and refresh never pass that body on
 - `proxy.ts` reads only the token's expiry. It is not a permission check: the API validates the
   token on every call
 - `getCurrentUser()` calls `/auth/me`, once per render with React's `cache`
@@ -146,27 +169,26 @@ code cannot read.**
 - `API_URL` is server only. Nothing about the API, and no secret, starts with `NEXT_PUBLIC_`
 - Local values live in `.env.local`. `.env*` is gitignored except `.env.example`
 
-## 8. Security
+## 8. Live Updates
 
-Built against the **OWASP Top 10:2025**. The API's rules are in
-[its security file](../../api/context/05-security.md).
+Only for screens whose requirements need them. The browser cannot call the API, so one route
+handler, `app/api/events/route.ts`, relays the API's SSE stream:
 
-- **Every Server Action is a public endpoint.** It parses its input with zod and calls the API
-  as the current user, even when its button is hidden
-- Cookies are sent by the browser on their own, so `GET` never changes data, and a route
-  handler that does checks the `Origin`
-- Redirect targets taken from input are relative paths inside the app
-- No `dangerouslySetInnerHTML` with content from a user or the API. A link from data is `https:`
-  or a relative path
-- A Client Component receives only the fields the screen shows, never a whole API response
-- Users see a plain message, never a stack trace. Every segment has an `error.tsx`
-- `apiFetch()` sends `X-Request-ID` (a new UUID), the client's address as `X-Forwarded-For` and
-  its user agent, so the API's `audit_events` names the real client
+```
+API ─ GET /api/v1/events ─▶ data/events.ts ─▶ app/api/events/route.ts ─▶ useLiveUpdates()
+```
 
-| Header | Value |
-|---|---|
-| `Content-Security-Policy` | `default-src 'self'`, scripts by a nonce new for every request, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. Set in `proxy.ts` |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`, in production |
-| `X-Content-Type-Options` | `nosniff` |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` |
-| `Permissions-Policy` | Camera, microphone and location off unless a requirement needs them |
+- **The route** gets the stream from `data/events.ts`, which adds the access token, and returns it
+  unread as `text/event-stream` with `Cache-Control: no-cache, no-transform`. It passes on
+  `request.signal`, so a closed tab closes the API's stream. This call has no timeout
+- **The hook** `useLiveUpdates()` is the only place with an `EventSource`: one per tab, closed on
+  cleanup. It parses each event with zod and calls `router.refresh()` when the event is for the
+  screen. Events close together cause one refresh
+- **An event has no data to show**, only what changed. It never fills state or a store
+- **Reconnecting:** the stream ends when the access token expires, or when the host limits how long
+  a response may run. `EventSource` reconnects, and `proxy.ts` refreshes the token on the way. The
+  hook then calls `router.refresh()`, so nothing missed stays missed
+- **Refused:** on this route `proxy.ts` answers `401`, not a redirect. `EventSource` does not retry
+  after an error status, so the hook calls `router.refresh()`, which leads to `/sign-in` when the
+  session ended, and otherwise tries again with a growing delay
+- The screen works without the stream; it is only less fresh

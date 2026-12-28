@@ -28,19 +28,24 @@ api/
   context/
     01-architecture.md            # stack, layers, folders, configuration, authentication
     02-coding-rules.md            # Python, Pydantic, errors, async
-    03-api-design.md              # resources, errors, lists, sign-in endpoints, endpoints
+    03-api-design.md              # resources, errors, lists, sign-in endpoints, live updates, endpoints
     04-schema.md                  # PostgreSQL standards, audit_events, identity tables, suggested tables
     05-security.md                # OWASP API Top 10, tokens, passwords, secrets, logging
 web/
   context/
-    01-architecture.md            # stack, folders, data flow, cookies and refresh, headers
+    01-architecture.md            # stack, folders, data flow, cookies and refresh, live updates
     02-coding-rules.md            # TypeScript, state, effects, the Next.js way, no comments
     03-design-system.md           # tokens, type, layout, states, accessibility, copy
+    04-security.md                # OWASP Top 10, cookies, CSRF, headers, secrets
 ```
 
 There is one `AGENTS.md` and one `CLAUDE.md`, at the root. `api/` and `web/` hold only their `context/`.
 
 **Sign-in is fixed.** The API owns users and issues a 15-minute access token and a 7-day refresh token. The web app keeps both in `HttpOnly` cookies and refreshes them in `proxy.ts`. The browser never sees a token and never calls the API.
+
+**Folders are fixed.** A domain has a real name and sits directly in `api/app/<domain>/`, never under a `domains/` folder. In `web/app/` there are three route groups, `(auth)`, `(protected)` and `(portal)` inside it, and each domain is a plain folder in `(portal)/`. Public pages sit directly in `app/`. Ask the developer before adding another route group.
+
+**Live updates are SSE.** FastAPI streams, one Next.js route relays, and the screen reads again. They are built only for screens whose requirements need them.
 
 ## Open Sections
 
@@ -112,10 +117,11 @@ Read [derive.md](derive.md) and follow it, with no further questions:
 | `api/context/05-security.md` | Project-specific security |
 | `web/context/01-architecture.md` | Architecture Setup, Project-Specific Decisions |
 | `web/context/03-design-system.md` | Every open section |
+| `web/context/04-security.md` | Project-Specific Security |
 
 Both `02-coding-rules.md` files have no open section and stay as written.
 
-**Check the budget.** Each context file has 3,000 tokens, fixed text included, because later sessions load them whole. `api/context/04-schema.md` and `web/context/03-design-system.md` have 4,000.
+**Check the budget.** Each context file has 3,000 tokens, fixed text included, because later sessions load them whole. `api/context/04-schema.md`, `web/context/01-architecture.md` and `web/context/03-design-system.md` have 4,000.
 
 ```bash
 node <skill>/scripts/scaffold.mjs budget
@@ -132,17 +138,18 @@ Do not lint, build, test, install, or commit. The `AGENTS.md` you just wrote for
 
 Mode: interview (1 opening + 22 probing questions)
 
-Written:     root 4, api 5, web 3
+Written:     root 4, api 5, web 4
 Overwritten: none
 Skipped:     none
 Budget:      all within budget
 
 Derived from the overview and requirements — please review:
-  api/context/01-architecture.md — 3 decisions, setup steps (defaults: uv, Docker Compose)
+  api/context/01-architecture.md — 3 decisions, setup steps (defaults: Poetry, SQLAlchemy)
   api/context/04-schema.md — 6 tables, next to the identity tables
   api/context/03-api-design.md — 14 endpoints, covering FR-1 to FR-11
   web/context/01-architecture.md — 2 decisions, setup steps (defaults: Node LTS, npm)
   web/context/03-design-system.md — standard admin layout (default)
+  web/context/04-security.md — 2 rules
 Not covered: FR-12 — no endpoint or screen follows from it
 
 Still open (1):
@@ -160,6 +167,7 @@ List every `_To be defined._` that remains: `grep -rn "_To be defined._" AGENTS.
 | Adding an `AGENTS.md` or `CLAUDE.md` inside `api/` or `web/` | One of each, at the root, covers both sides |
 | Copying the overview or requirements into `api/` or `web/` | They live once, in the root `context/` |
 | Giving the web app a database, or the browser a token | Sign-in and data flow are fixed; see the two `01-architecture.md` files |
+| Creating `app/domains/`, or a route group per domain | `api/app/<domain>/`, and a plain folder in `(portal)/` |
 | Adding a screen with no endpoint behind it, or the reverse | Step 6 checks each requirement on both sides |
 | Asking about endpoints, tables, folders or setup commands | Derive them |
 | Deriving a line that traces to no requirement | Every derived line names its source; otherwise leave it out |

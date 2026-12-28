@@ -76,10 +76,10 @@ you have asked enough is not a reason to stop.
 | O1 | The project's name, the problem, and who has it |
 | O2 | Every role: who they are in real life, and what they may see or do that others may not |
 | O3 | The most important flow, step by step, screen by screen, including what the system does |
-| O4 | The screens: route, who reaches each, and its one primary action |
+| O4 | The screens: route, who reaches each, and its one primary action. Which are public, and whether there is onboarding — or that there is none |
 | O5 | What the first release delivers |
 | O6 | What is out of scope |
-| O7 | The domains, each with what it is responsible for. One list for both sides: a name in `api/`, and a route group in `web/` or "none" |
+| O7 | The domains, each with what it is responsible for. One list for both sides: a name in `api/`, and the same name as a folder in `web/`, or "none" |
 
 ### Product requirements → `context/01-product-requirements.md`
 
@@ -92,11 +92,11 @@ you have asked enough is not a reason to stop.
 | P5 | Response-time or uptime targets, and how long data must be kept, including anything that must be hard-deleted |
 | P6 | The data: every entity, confirmed by the developer; its key fields and their limits; how entities relate and whether a child can exist alone |
 | P7 | For each entity: what must be unique and within what, who may see a given row, who may change it, and whether it is personal or regulated |
-| P8 | Accounts: who creates them (an administrator, an invitation, self-registration), who gives a role, who the first administrator is, and how a forgotten password is reset |
+| P8 | Accounts: who creates them (an administrator, an invitation, self-registration), who gives a role, who the first administrator is, and how a forgotten password is reset. With onboarding: what it asks for and who must finish it |
 | P9 | Whether an outside identity provider signs people in — or that there is none |
 | P10 | Every outside system it calls and what happens when it is down, and every service that calls it — or that there is none |
 | P11 | Work outside a request (scheduled jobs, email, imports, reports) — or that there is none |
-| P12 | File uploads (what, how large, who may see them), live updates and analytics — each, or that there is none |
+| P12 | File uploads (what, how large, who may see them), live updates (which screen, after which change, who sees it) and analytics — each, or that there is none |
 | P13 | Where each side runs and how many instances, its URL per environment, and any tool or decision already fixed by the developer or their organisation |
 | P14 | The look: themes, colors, fonts, shape and art |
 
@@ -104,11 +104,12 @@ For entities and screens, propose instead of asking from a blank page: "From wha
 I see these screens: … and these entities: … What is missing, and what is not really a thing of
 its own?"
 
-**Fixed, so do not ask:** the stacks, layers, folders, endpoints, tables, that the API issues
-the tokens and the web app keeps them in `HttpOnly` cookies, and their lifetimes (15 minutes and
-7 days). When the developer says one of these must differ, record it under Constraints and
-decisions; it then overrides the fixed rule through Project-specific decisions on the side it
-belongs to.
+**Fixed, so do not ask:** the stacks, Poetry, layers, folders, the three route groups, SSE as
+the way to update live, endpoints, tables, that the API issues the tokens and the web app keeps
+them in `HttpOnly` cookies, and their lifetimes (15 minutes and 7 days). When a screen seems to
+need a fourth route group, ask. When the developer says one of these must differ, record it
+under Constraints and decisions; it then overrides the fixed rule through Project-specific
+decisions on the side it belongs to.
 
 ## Playback
 
@@ -119,7 +120,7 @@ When the checklist is done, play back both files in one message:
   sign-in and accounts, integrations and background work, constraints and decisions
 - **Look** — "From `docs/ui-ux/`: <files>", or "Standard admin layout (default). Say so if you
   want another look."
-- **Defaults** — "SQLAlchemy for the API. Say so if you want SQLModel instead."
+- **Defaults** — "Poetry and SQLAlchemy for the API. Say so if you want SQLModel instead."
 - **Left open** — every item the developer chose to leave open
 
 Write it at the length the files will have: each has a token budget of 3,000, fixed text included.

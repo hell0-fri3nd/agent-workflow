@@ -79,10 +79,10 @@ see these screens: … What is missing, and what is not really a screen of its o
 | O1 | The project's name, the problem, and who has it |
 | O2 | Every role: who they are in real life, and what they may see or do that others may not |
 | O3 | The most important flow, step by step, screen by screen |
-| O4 | The screens: route, who reaches each, and its one primary action |
+| O4 | The screens: route, who reaches each, and its one primary action. Which are public, and whether there is onboarding (what it asks for, who must finish it) — or that there is none |
 | O5 | What the first release delivers |
 | O6 | What is out of scope |
-| O7 | The domains — the route groups under `app/`, such as `(auth)`, `(onboarding)`, `(portal)` — each with what it is responsible for |
+| O7 | The domains — the business areas, such as `procurement` or `billing`, each a folder in `(portal)/` — each with what it is responsible for |
 
 ### Product requirements → `context/01-product-requirements.md`
 
@@ -102,7 +102,7 @@ see these screens: … What is missing, and what is not really a screen of its o
 | P12 | Shape and look: corner radius, shadows, borders, full width or a max width, and what must not be mixed in |
 | P13 | The art: illustrations, photos, pixel art or none — style, size and format |
 
-The stack, folders, data flow, security rules, UX laws and accessibility are fixed — do not
+The stack, folders, the three route groups, data flow, security rules, UX laws and accessibility are fixed — do not
 ask about them. Setup choices the developer does not raise (Node version, package manager,
 type-role classes, where the component list lives) take the defaults in `derive.md`; do not
 ask about those either.

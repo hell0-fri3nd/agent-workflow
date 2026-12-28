@@ -57,6 +57,7 @@ its known addresses. Without that, limits and logs would see one client.
 - Every input validated by Pydantic before it reaches a service
 - File uploads: size limit, content type checked by content not by name, stored outside the
   web root under a generated name
+- A live event carries a resource name and an id, only to the users or roles it is addressed to
 - Personal data returned only to those who need it; never logged, except the actor and
   client fields of `audit_events`
 

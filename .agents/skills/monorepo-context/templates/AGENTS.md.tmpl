@@ -30,7 +30,7 @@ This overrides every other section here, every skill, and any default workflow.
 |---|---|---|
 | **Lint** | `ruff`, `mypy`, any linter or type-checker | `npm run lint`, `eslint`, `npx next typegen`, `npx tsc --noEmit` |
 | **Build** | `docker compose build` / `up --build` | `npm run build`, `next build`, `docker compose build` / `up --build` |
-| **Install** | `uv sync`, `uv add`, `pip install`, `poetry install` / `lock` | `npm install`, `npm ci`, `npx shadcn add`, or adding any dependency |
+| **Install** | `poetry install`, `poetry sync`, `poetry add`, `poetry lock`, `pip install` | `npm install`, `npm ci`, `npx shadcn add`, or adding any dependency |
 | **Test** | `pytest` — even a single file | `npm test`, `vitest`, `playwright` — even a single file |
 | **Migrations** | `alembic upgrade` / `downgrade`. Write the revision and stop | None: no database here |
 | **Versions** | No bump in `pyproject.toml` | No bump in `package.json` |
@@ -53,7 +53,8 @@ Read by what the task touches — the named documents, not all of them, every ti
 |-------|------------|------|
 | Anything, first time in this repo | [context/00-project-overview.md](context/00-project-overview.md) | [context/01-product-requirements.md](context/01-product-requirements.md), then the `01-architecture.md` of the side you work in |
 | A new feature | [Before building a new feature](#before-building-a-new-feature) | [A feature that touches both](#a-feature-that-touches-both) |
-| Sign-in, tokens or cookies | [api/context/05-security.md](api/context/05-security.md) | [web/context/01-architecture.md](web/context/01-architecture.md) — Sign-in and tokens |
+| Sign-in, tokens or cookies | [api/context/05-security.md](api/context/05-security.md) | [web/context/01-architecture.md](web/context/01-architecture.md) — Sign-in and tokens, then [web/context/04-security.md](web/context/04-security.md) |
+| Live updates (SSE) | [api/context/03-api-design.md](api/context/03-api-design.md) — Live updates | [web/context/01-architecture.md](web/context/01-architecture.md) — Live updates |
 | Something the context does not answer | [When the context does not answer](#when-the-context-does-not-answer) | |
 
 **In `api/`**
@@ -63,7 +64,7 @@ Read by what the task touches — the named documents, not all of them, every ti
 | Any Python | [api/context/02-coding-rules.md](api/context/02-coding-rules.md) | |
 | An endpoint | [api/context/03-api-design.md](api/context/03-api-design.md) | [api/context/01-architecture.md](api/context/01-architecture.md) |
 | A new domain or resource | [api/context/01-architecture.md](api/context/01-architecture.md) | [api/context/03-api-design.md](api/context/03-api-design.md) — Adding a domain or a resource |
-| A table, column or migration | [api/context/04-schema.md](api/context/04-schema.md) | |
+| A table, column or migration | [api/context/04-schema.md](api/context/04-schema.md) | `docs/erd/database-design.dbml`, when it exists: the project's tables |
 | Permissions, passwords, input handling | [api/context/05-security.md](api/context/05-security.md) | |
 
 **In `web/`**
@@ -74,7 +75,7 @@ Read by what the task touches — the named documents, not all of them, every ti
 | A page, route, layout or domain | [web/context/01-architecture.md](web/context/01-architecture.md) | [web/context/03-design-system.md](web/context/03-design-system.md) |
 | Reading or writing data, a zod schema, a form's validation | [web/context/01-architecture.md](web/context/01-architecture.md) — Data flow | [api/context/03-api-design.md](api/context/03-api-design.md) |
 | A screen, a component, copy, color or type | [web/context/03-design-system.md](web/context/03-design-system.md) | [web/context/02-coding-rules.md](web/context/02-coding-rules.md) |
-| A Server Action, a webhook, headers, secrets | [web/context/01-architecture.md](web/context/01-architecture.md) — Security | |
+| A Server Action, a route handler, a webhook, headers, secrets | [web/context/04-security.md](web/context/04-security.md) | |
 
 ## A feature that touches both
 

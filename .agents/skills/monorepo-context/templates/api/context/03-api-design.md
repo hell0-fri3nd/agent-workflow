@@ -76,7 +76,7 @@ GET /api/v1/purchase-orders?page=1&size=20&sort=-created_at&status=open
 1. Requires a valid JWT, except `GET /api/v1/health` and `POST` to `/auth/sign-in`,
    `/auth/refresh` and `/auth/sign-out`
 2. Checks permission in the service before acting, not only in the router
-3. Takes and returns Pydantic models — `response_model` is always declared
+3. Takes and returns Pydantic models — `response_model` is always declared, except on the event stream
 4. Never returns a SQLAlchemy model or an internal id the client does not need, and never a
    token except from sign-in and refresh
 5. Writes an `audit_events` row on create, update, delete and named actions
@@ -87,22 +87,23 @@ GET /api/v1/purchase-orders?page=1&size=20&sort=-created_at&status=open
 
 A new domain:
 
-1. Create `app/domains/<domain>/` with `__init__.py` (`from .api import ROUTERS`) and
+1. Create `app/<domain>/` with `__init__.py` (`from .api import ROUTERS`) and
    `api.py` (`ROUTERS = [...]`)
-2. Name it as a plural `snake_case` noun: `procurement` is a domain, `purchase_orders` a resource
+2. Name it in `snake_case` after its business area: `procurement` is a domain, `purchase_orders` a
+   resource. Never `core`
 3. Mount its `ROUTERS` in `app/main.py` under `/api/v1`
 4. Add it to [00-project-overview.md](../../context/00-project-overview.md) — Domains
 
 A new resource inside a domain:
 
-1. Create `app/domains/<domain>/<resource>/` with `__init__.py`, `router.py`, `schemas.py`,
+1. Create `app/<domain>/<resource>/` with `__init__.py`, `router.py`, `schemas.py`,
    `services.py`, `dependencies.py`, `models.py` — see [01-architecture.md](01-architecture.md)
 2. The router declares its own path, the kebab-case form of the resource:
    `APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])` →
    `/api/v1/purchase-orders`
 3. Add the router to the domain's `ROUTERS` in `api.py`
 4. `__init__.py` exports the router, service, schemas and dependencies in `__all__` — not the models
-5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__`; names follow
+5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__` and the domain's schema; names follow
    [04-schema.md](04-schema.md). Import the models in `alembic/env.py`
 6. Raise the exceptions in `core/exceptions.py`; add a mapping in `core/errors.py` only for a new kind
 7. Write the Alembic revision for its tables. Do not run it — see [AGENTS.md](../../AGENTS.md)
@@ -119,6 +120,35 @@ A new resource inside a domain:
 Only the first two ever return a token, always with `Cache-Control: no-store`. The API never
 sets a cookie: that is the web app's job. Account creation and password reset follow Sign-in
 and accounts in [01-product-requirements.md](../../context/01-product-requirements.md), under Endpoints.
+
+## Live updates (SSE)
+
+Only when a requirement needs a screen to change by itself. One endpoint serves every domain:
+`GET /api/v1/events`, called only by `web/`, with `response_class=EventSourceResponse` from
+`fastapi.sse`. The code is in `core/events/`.
+
+```
+service ─ NOTIFY ─▶ PostgreSQL ─ LISTEN ─▶ every API instance ─ SSE ─▶ web/ ─ SSE ─▶ browser
+```
+
+```
+event: purchase_order.updated
+data: {"resource": "purchase_orders", "id": "0f8c..."}
+```
+
+- **An event says what changed, never the data.** The screen reads again through the normal
+  endpoint, where permissions apply
+- A service calls `publish()` inside the transaction that makes the change. PostgreSQL delivers
+  it on commit, so a rollback sends nothing
+- `publish()` names who may know: user ids or roles. The stream sends an event only to them,
+  because even an id can reveal a record
+- Each instance keeps one `LISTEN` connection, opened at startup, outside the session pool and
+  not through a transaction pooler. It reconnects by itself
+- **A stream holds no database session.** A `yield` dependency closes only after the response
+  ends, so an open stream would keep a pool connection
+- The stream closes when its access token expires. The browser reconnects with a new one
+- Events are not stored or replayed: on reconnect the screen reads again
+- Open streams per user are limited. A client too slow to read is disconnected
 
 ## Endpoints
 <!-- open: per domain — method, path, what it does, who may call it -->

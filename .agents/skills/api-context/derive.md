@@ -12,7 +12,7 @@ questions here.
 | `02-architecture.md` — Architecture setup | The setup defaults below, changed by Constraints and decisions |
 | `02-architecture.md` — Project-specific decisions | Integrations and background work, Constraints and decisions, Non-functional requirements. A table: concern, decision, reason |
 | `03-coding-rules.md` | Nothing. It has no open section; leave it as copied |
-| `05-schema.md` — Suggested tables | Data, Business rules, Domains. Follow that file's naming, normalization and index rules; audit columns and `audit_events` are implied, not listed |
+| `05-schema.md` — Suggested tables | `docs/erd/database-design.dbml` when it exists; otherwise Data, Business rules, Domains. Follow that file's naming, normalization and index rules; audit columns and `audit_events` are implied, not listed. Group the rows by domain; each domain is a schema. |
 | `04-api-design.md` — Endpoints | Functional requirements, Users and roles, and the tables just written. Follow that file's resource rules |
 | `06-security.md` — Project-specific security | Users and roles, who may see a row (Data), retention, regulated data, integrations |
 
@@ -34,13 +34,16 @@ questions here.
 
 Use these for whatever Constraints and decisions does not settle:
 
-- `uv` with Python 3.12 and a committed `uv.lock`
-- PostgreSQL in Docker Compose
-- `.env` copied from `.env.example`
-- `uv run alembic init -t async alembic`, then `alembic revision --autogenerate` and
-  `alembic upgrade head`, run by a person
-- `uv run fastapi dev app/main.py` in development, `uv run fastapi run app/main.py` in production
-- `ruff format`, `ruff check` and `pytest` before a change is done
+- Poetry with Python 3.12: `poetry init`, `package-mode = false` under `[tool.poetry]`, `poetry add`
+  for the stack, `asyncpg` included, and `poetry add --group dev` for `ruff`, `pytest` and `httpx`. `poetry.lock` is committed
+- PostgreSQL: the newest stable major when the project is set up. Look it up (`"current": true` in
+  `https://www.postgresql.org/versions.json`), never from memory, and write the number in the setup steps.
+  When it cannot be looked up, or the production host does not offer it yet, say so in the report
+- `.env` copied from `.env.example`, with `DATABASE_URL`
+- `poetry run alembic init -t async alembic`, then `poetry run alembic revision --autogenerate` and
+  `poetry run alembic upgrade head`, run by a person
+- `poetry run fastapi dev app/main.py` in development, `poetry run fastapi run app/main.py` in production
+- `poetry run ruff format`, `poetry run ruff check` and `poetry run pytest` before a change is done
 - SQLAlchemy 2.0 as the ORM, as the fixed rules are written
 
 The BFF's issuer, the API's audience and the public-keys URL have no default. If they are not

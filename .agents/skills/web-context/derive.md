@@ -18,7 +18,7 @@ Only the open sections change.
 | `04-design-system.md` — Fonts and type roles | The fonts from the same sources, in the same order; the classes from the type-role defaults below |
 | `04-design-system.md` — Component inventory | The component-list default below. Do not list components that do not exist yet |
 | `04-design-system.md` — Project UI/UX Rules | `docs/ui-ux/`, if it exists: each rule that adds to or replaces a fixed one, in one line, linked to its file. Otherwise: "None: standard admin layout" |
-| `05-schema.md` — Suggested Tables and Schemas | Data, Functional requirements, Business rules. Follow that file's naming, normalization and index rules; `audit_events` is implied, not listed; a field the sources do not name is not added |
+| `05-schema.md` — Suggested Tables and Schemas | `docs/erd/database-design.dbml` when it exists; otherwise Data, Functional requirements, Business rules. Follow that file's naming, normalization and index rules; `audit_events` is implied, not listed; a field the sources do not name is not added. Group the rows by domain; each domain is a schema. |
 | `06-security.md` — Project-Specific Security | Users and roles, Visible to and Changed by (Data), Backend, sign-in and integrations. Follow the OWASP rules already in that file; do not repeat them |
 
 ## Rules
@@ -26,14 +26,17 @@ Only the open sections change.
 1. **Every line traces to a source.** End each decision, token, schema and security rule with what it comes from:
    `(FR-3)`, `(Business rules)`, `(Look and feel)`, `(docs/ui-ux/<file>)`. A default is marked `(default)`. A line
    with no source is not written
-2. **Every screen has a home.** Each route in Screens belongs to one of the Domains, and each
+2. **Every screen has a home.** Each route in Screens belongs to one of the Domains, or is
+   public, a sign-in screen, onboarding, or a screen that spans domains, and each
    functional requirement names a route in Screens. List any that do not in the report
 3. **A gap stays open.** When the sources do not settle a section, leave `_To be defined._`
    and report which requirement is missing. The look is never a gap: it
    falls back to the standard admin layout
 4. **Do not change `00` or `01`** to make a derivation work. A contradiction between them goes
    in the report
-5. **Colors are tokens and their meaning.** The values go in `app/globals.css`, not in `04`
+5. **Three route groups only:** `(auth)`, `(protected)` and `(portal)`. When a screen does not fit
+   them, do not add a fourth: list it in the report as a question
+6. **Colors are tokens and their meaning.** The values go in `app/globals.css`, not in `04`
 
 ## The design system's source
 
@@ -69,14 +72,16 @@ Setup, for whatever Constraints and decisions does not settle:
 
 - The current Node LTS with npm and a committed `package-lock.json`
 - `npx create-next-app@latest` with TypeScript, Tailwind, ESLint and the App Router
-- `npx shadcn@latest init`
-- `.env` copied from `.env.example`
-- PostgreSQL 15 or newer in Docker Compose, with `DATABASE_URL` in `.env`
+- `npx shadcn@latest init`, with `lucide` as the icon library (`iconLibrary` in `components.json`)
+- PostgreSQL: the newest stable major when the project is set up. Look it up (`"current": true` in
+  `https://www.postgresql.org/versions.json`), never from memory, and write the number in the setup steps.
+  When it cannot be looked up, or the production host does not offer it yet, say so in the report
+- `.env` copied from `.env.example`, with `DATABASE_URL`
 - `npm install --save-dev prisma`, then
   `npx prisma orm init --target postgres --authoring psl --schema-path prisma/contract.prisma`
 - `npx prisma contract emit`, `npx prisma migration plan --name <change>` and
-  `npx prisma db migrate`, run by a person. Production applies the committed migrations with
-  `npx prisma db migrate`
+  `npx prisma db migrate`, run by a person. Production applies
+  the committed migrations with `npx prisma db migrate`
 - `npm run dev` in development, `npm run build` then `npm start` in production
 - `npm run lint` and `npx next typegen && npx tsc --noEmit` before a change is done
 

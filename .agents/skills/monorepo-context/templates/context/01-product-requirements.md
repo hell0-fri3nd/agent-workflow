@@ -29,11 +29,11 @@ _To be defined._
 |--------|------------------------|------------|--------|------------|------------|
 
 ## Sign-in and accounts
-<!-- open: how an account is created (an administrator, an invitation, self-registration), who gives a role, how a forgotten password is reset, and an outside identity provider or "None" -->
+<!-- open: how an account is created (an administrator, an invitation, self-registration), who gives a role, how a forgotten password is reset, what onboarding asks for and who must finish it, or "None", and an outside identity provider or "None" -->
 _To be defined._
 
 ## Integrations and background work
-<!-- open: outside systems, what for and what happens when each is down; services that call us (webhooks); scheduled jobs, email, imports, reports; file uploads; live updates; analytics — or "None" for each -->
+<!-- open: outside systems, what for and what happens when each is down; services that call us (webhooks); scheduled jobs, email, imports, reports; file uploads; live updates (which screen, after which change, who sees it); analytics — or "None" for each -->
 _To be defined._
 
 ## Constraints and decisions

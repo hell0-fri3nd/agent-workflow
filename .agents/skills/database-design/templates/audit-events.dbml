@@ -1,4 +1,4 @@
-Table audit.audit_events {
+Table public.audit_events {
   id uuid [pk, default: `gen_random_uuid()`]
   occurred_at timestamptz [not null, default: `now()`]
   recorded_at timestamptz [not null, default: `now()`]

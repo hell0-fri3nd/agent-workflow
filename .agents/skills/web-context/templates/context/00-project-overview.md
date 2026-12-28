@@ -19,7 +19,7 @@ _To be defined._
 _To be defined._
 
 ## Screens
-<!-- open: one row per screen — its route, who reaches it, and the single primary action on it -->
+<!-- open: one row per screen — its route, who reaches it ("public" when no sign-in is needed), and the single primary action on it. A domain's screen starts with the domain: /procurement/purchase-orders -->
 _To be defined._
 
 | Route | Who | Primary action |
@@ -34,7 +34,7 @@ _To be defined._
 _To be defined._
 
 ## Domains
-<!-- open: one row per domain — its route group under app/, e.g. (auth), (onboarding), (portal), and what it is responsible for -->
+<!-- open: one row per domain — its folder in app/(protected)/(portal)/, a real name in kebab-case such as procurement, which is also its PostgreSQL schema (in snake_case), and what it is responsible for. Sign-in screens are in (auth) -->
 _To be defined._
 
 | Domain | Responsible for |

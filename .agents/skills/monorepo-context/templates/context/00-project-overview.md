@@ -20,7 +20,7 @@ _To be defined._
 _To be defined._
 
 ## Screens
-<!-- open: one row per screen — its route, who reaches it, and the single primary action on it -->
+<!-- open: one row per screen — its route, who reaches it ("public" when no sign-in is needed), and the single primary action on it. A domain's screen starts with the domain: /procurement/purchase-orders -->
 _To be defined._
 
 | Route | Who | Primary action |
@@ -35,15 +35,15 @@ _To be defined._
 _To be defined._
 
 ## Domains
-<!-- open: one row per domain — its name in api/ (snake_case), its route group in web/ (kebab-case, or "none"), and what it is responsible for. identity and (auth) are always there -->
+<!-- open: one row per domain — its name in api/ (snake_case), which is also its PostgreSQL schema, its folder in web/ (the same name in kebab-case, or "none"), and what it is responsible for. auth is always there; its sign-in screens are in (auth) -->
 _To be defined._
 
-| Domain in `api/` | Route group in `web/` | Responsible for |
-|------------------|-----------------------|-----------------|
+| Domain in `api/` | Folder in `web/` | Responsible for |
+|------------------|------------------|-----------------|
 
 ## Where to read next
 
 - [01-product-requirements.md](01-product-requirements.md) — functional and non-functional
   requirements, business rules, data, sign-in, integrations, look and feel
 - [../api/context/](../api/context/) — architecture, coding rules, API design, schema, security
-- [../web/context/](../web/context/) — architecture, coding rules, design system
+- [../web/context/](../web/context/) — architecture, coding rules, design system, security

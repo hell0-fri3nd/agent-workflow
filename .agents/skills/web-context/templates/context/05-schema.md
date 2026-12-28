@@ -59,7 +59,8 @@ at most 63 bytes.
 
 | Object | Pattern | Example |
 |---|---|---|
-| Database, schema | Domain name | `billing_db`, `inventory` |
+| Database | The product's name | `clinic` |
+| Schema | The domain's name, in `snake_case` | `auth`, `procurement` |
 | Table | Plural noun | `users`, `order_items` |
 | Junction table | Both tables, alphabetical | `roles_users` |
 | Primary key | `id`, UUID | `users.id` |
@@ -76,6 +77,25 @@ at most 63 bytes.
 | View | `vw_<description>` | `vw_active_subscriptions` |
 | Function | `fn_<action>` | `fn_calculate_tax` |
 | Trigger | `tr_<table>_<timing>_<event>` | `tr_orders_after_insert` |
+
+### One schema per domain
+
+Tables are designed and grouped by domain. Each domain is one PostgreSQL schema with the domain's
+name:
+
+```
+auth                    procurement             public
+├── users               ├── suppliers           └── audit_events
+├── roles               └── purchase_orders
+└── roles_users
+```
+
+- A table belongs to the one domain whose rules change it, and is always written `<domain>.<table>`.
+  `public` holds only `audit_events` and the migration tool's own table. There is no `common` or `shared` schema
+- `auth` exists only when this database stores users
+- In the contract a domain is a `namespace` block, and a relation to another domain names it:
+  `procurement.Supplier`. Prisma creates the schema in the migration
+- Queries name it too: `db.orm.procurement.Supplier`, `db.sql.auth.users`, `db.orm.public.AuditEvent`
 
 ## 5. Normalization
 
@@ -126,19 +146,21 @@ model mixin Audit {
   version   Int                @default(1)
 }
 
-model Invoice {
-  id         Uuid          @id(map: "pk_invoices") @onCreate(uuid())
-  +Audit
-  number     String        @unique(map: "uq_invoices_number")
-  status     InvoiceStatus
-  amount     Decimal(as: string, precision: 19, scale: 4)
-  currency   String(storage: varchar, length: 3)
-  supplierId Uuid          @map("supplier_id")
-  supplier   Supplier      @relation(fields: [supplierId], references: [id], map: "fk_invoices_suppliers")
+namespace billing {
+  model Invoice {
+    id         Uuid          @id(map: "pk_invoices") @onCreate(uuid())
+    +Audit
+    number     String        @unique(map: "uq_invoices_number")
+    status     InvoiceStatus
+    amount     Decimal(as: string, precision: 19, scale: 4)
+    currency   String(storage: varchar, length: 3)
+    supplierId Uuid          @map("supplier_id")
+    supplier   procurement.Supplier @relation(fields: [supplierId], references: [id], map: "fk_invoices_suppliers")
 
-  @@index([supplierId], map: "ix_invoices_supplier_id")
-  @@check(expression: sql`amount >= 0`, name: "ck_invoices_amount")
-  @@map("invoices")
+    @@index([supplierId], map: "ix_invoices_supplier_id")
+    @@check(expression: sql`amount >= 0`, name: "ck_invoices_amount")
+    @@map("invoices")
+  }
 }
 ```
 
@@ -224,6 +246,8 @@ model AuditEvent {
 | `source` | `web`, `api`, `job` |
 | `version` | The app's version, not a row version |
 
+- **It is in the `public` schema**, in every project, even when the domains have schemas of their own,
+  so the model stays outside every `namespace` block
 - **Append only.** The app's database role may insert and select, never update or delete. The
   grant is `rawSql` in the migration
 - `occurred_date` and `occurred_time` are generated from `occurred_at` in UTC. Prisma can't declare
@@ -235,11 +259,22 @@ model AuditEvent {
   changed, without its values
 
 ## 8. Suggested Tables and Schemas
-<!-- open: one row per resource — its name (the Prisma model and the zod schemas share it), its key fields with their limits, which of read / create / update / filters it needs, and its relations -->
+
+The tables of this project are designed in `docs/erd/database-design.dbml`, at the root of the
+repository, grouped by domain. The `database-design` skill makes it, with the reasons beside it in
+`database-design.md`.
+
+- **It may not exist yet.** Until it does, the list below is the design. Its absence stops nothing
+- **Once it exists, it decides** the project's tables, columns and relations, and the list below only
+  names them. The rules in this file still apply to it; where the two disagree, ask me
+- A table changes there first, then in the contract, then in a migration
+- When a separate API owns the data, there is no DBML here: only the zod schemas are listed
+
+<!-- open: grouped by domain, one row per resource, from docs/erd/database-design.dbml when it exists, otherwise from the product requirements — its domain, name (the Prisma model and the zod schemas share it), its key fields with their limits, which of read / create / update / filters it needs, and its relations -->
 _To be defined._
 
-| Resource | Key fields | Schemas | Relations |
-|---|---|---|---|
+| Domain | Resource | Key fields | Schemas | Relations |
+|---|---|---|---|---|
 
-The suggested tables and schemas are a starting point. When one changes, update this table in the same
-change. The naming, normalization, index rules, field types and `audit_events` above are not open for change.
+The suggested tables and schemas are a starting point. When one changes, update the DBML and
+this table in the same change. The naming, one schema per domain, normalization, index rules, field types and `audit_events` above are not open for change.

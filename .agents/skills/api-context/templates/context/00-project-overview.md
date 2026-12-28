@@ -27,7 +27,7 @@ _To be defined._
 _To be defined._
 
 ## Domains
-<!-- open: one row per domain — its name (plural, snake_case) and what it is responsible for -->
+<!-- open: one row per domain — its name (snake_case), which is also its folder and its PostgreSQL schema, and what it is responsible for -->
 _To be defined._
 
 | Domain | Responsible for |

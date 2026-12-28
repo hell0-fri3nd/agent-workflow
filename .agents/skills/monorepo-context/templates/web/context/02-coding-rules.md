@@ -1,6 +1,6 @@
 # 02 — Coding Rules
 
-How code is written. Structure and data flow are in `01-architecture.md`, and UI is in `03-design-system.md`.
+How code is written. Structure and data flow are in `01-architecture.md`, UI is in `03-design-system.md`, and security is in `04-security.md`.
 
 ESLint runs only the Next.js presets, so **most rules here aren't checked for you**.
 
@@ -80,7 +80,7 @@ export default CustomStatCard;
 ## 5. Hooks and Effects
 
 - No `useEffect` to fetch data, derive a value or sync state with a prop.
-- `useEffect` only inside a custom hook that connects to something outside React (WebSocket, `ResizeObserver`, timer, third-party widget), always with a cleanup function.
+- `useEffect` only inside a custom hook that connects to something outside React (`EventSource`, `ResizeObserver`, timer, third-party widget), always with a cleanup function.
 - What a user action causes (submit, toast, analytics) runs in its event handler, not in an effect.
 - `useMemo` / `useCallback` only for a bottleneck the profiler shows.
 - No `useLayoutEffect` in shared components. Solve layout with CSS: grid, flexbox, `:has()`, container queries.
@@ -117,12 +117,12 @@ export default NotePage;
 
 ## 7. Server Code
 
-The full rules are in `01-architecture.md` §6 and §8. While writing code:
+The full rules are in `01-architecture.md` §6 and `04-security.md`. While writing code:
 
 - `import 'server-only'` tops every module we write that reaches the API, a cookie or a secret.
 - Server Action arguments, route params and search params are `unknown` until a zod schema parses them on the server.
 - Calls to the API live in `data/`, never in a page or layout. The API decides what a user may do.
-- No token or key in `localStorage`, `sessionStorage`, a store or props.
+- The access and refresh tokens are only ever `HttpOnly` cookies, set through `lib/session.ts` or `proxy.ts`. No token or key in `localStorage`, `sessionStorage`, a store, props or a Server Action's result.
 
 ## 8. Components
 

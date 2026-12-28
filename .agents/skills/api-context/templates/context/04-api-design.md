@@ -86,22 +86,23 @@ GET /api/v1/purchase-orders?page=1&size=20&sort=-created_at&status=open
 
 A new domain:
 
-1. Create `app/domains/<domain>/` with `__init__.py` (`from .api import ROUTERS`) and
+1. Create `app/<domain>/` with `__init__.py` (`from .api import ROUTERS`) and
    `api.py` (`ROUTERS = [...]`)
-2. Name it as a plural `snake_case` noun: `procurement` is a domain, `purchase_orders` a resource
+2. Name it in `snake_case` after its business area: `procurement` is a domain, `purchase_orders` a
+   resource. Never `core`
 3. Mount its `ROUTERS` in `app/main.py` under `/api/v1`
 4. Add it to [00-project-overview.md](00-project-overview.md) — Domains
 
 A new resource inside a domain:
 
-1. Create `app/domains/<domain>/<resource>/` with `__init__.py`, `router.py`, `schemas.py`,
+1. Create `app/<domain>/<resource>/` with `__init__.py`, `router.py`, `schemas.py`,
    `services.py`, `dependencies.py`, `models.py` — see [02-architecture.md](02-architecture.md)
 2. The router declares its own path, the kebab-case form of the resource:
    `APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])` →
    `/api/v1/purchase-orders`
 3. Add the router to the domain's `ROUTERS` in `api.py`
 4. `__init__.py` exports the router, service, schemas and dependencies in `__all__` — not the models
-5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__`; names follow
+5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__` and the domain's schema; names follow
    [05-schema.md](05-schema.md). Import the models in `alembic/env.py`
 6. Raise the exceptions in `core/exceptions.py`; add a mapping in `core/errors.py` only for a new kind
 7. Write the Alembic revision for its tables. Do not run it — see [AGENTS.md](../AGENTS.md)

@@ -17,7 +17,7 @@ const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "../templates
 // Standard budget per context file, fixed text included. Tokens are estimated.
 // The design system's fixed rules alone are close to the standard, so it has its own.
 const BUDGET = 3000;
-const BUDGETS = { "context/04-design-system.md": 4000, "context/05-schema.md": 4000 };
+const BUDGETS = { "context/04-design-system.md": 4000, "context/05-schema.md": 5000 };
 const CHARS_PER_TOKEN = 4;
 
 // AGENTS.md and CLAUDE.md are stored as .tmpl so the agent tools do not load
