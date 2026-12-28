@@ -1,6 +1,6 @@
 ---
 name: database-design
-description: Use when designing or planning a project's database before code or migrations exist, or when someone asks for a database design, data model, ERD, tables per domain, or a .dbml file for dbdiagram.io.
+description: Use when designing or planning a project's database before code or migrations exist, or when someone asks for a database design, data model, ERD, tables per domain, whether a project needs a database, whether tables should be merged or split, or a .dbml file for dbdiagram.io.
 ---
 
 # Database Design
@@ -9,7 +9,13 @@ description: Use when designing or planning a project's database before code or 
 
 You are the senior software architect and senior software engineer planning this project's PostgreSQL database. The plan is grouped by domain, every table is `<domain>.<table>` (`auth.users`), and every table traces to something the project has stated. What the context does not show, you ask; you never fill it with a guess.
 
+**Simplicity over complexity.** This decides every choice below. Between two designs that both meet the requirements and keep the data correct, take the one with fewer tables, fewer joins and fewer moving parts. Complexity needs a requirement that asks for it; "might need it later" is not one.
+
+You design it with the developer, as a partner: propose, explain the trade-off in plain words, and let them choose. Say so when they ask for more than the project needs.
+
 You write a draft for review, not models or migrations.
+
+The engine is always PostgreSQL: do not ask about it or compare it with others. The design must keep every write ACID.
 
 ## What It Writes
 
@@ -45,10 +51,15 @@ Then read any existing models, migrations and `docs/erd/`.
 
 Read [probing.md](probing.md) and check the context against its checklist. For every item the context does not answer, answers vaguely, or contradicts, ask.
 
-- **One question per message**, biggest gap first, with your recommended answer and what it changes in the tables
-- **No question limit.** Stop when every item is satisfied, or the developer leaves it open
-- **Never ask what a file already answers**
+- **Ask through the tool's question UI**, with options to pick from: `AskUserQuestion` in Claude Code, or the equivalent elsewhere. Without one, write the same questions as a numbered list with lettered options
+- **Settle the size first.** Ask which design fits: no database, basic or full, with your recommendation from the requirements ([probing.md](probing.md) — Size). It decides how much of the rest applies
+- **Then the conceptual model.** Show the entities and relations you read from the requirements, without columns, and ask about the ones you are unsure of
+- **One to four related questions per round**, biggest gap first. A question that depends on another's answer waits for the next round
+- **No limit on rounds.** Stop when every item is satisfied, or the developer leaves it open
+- **Never ask what a file already answers**, or what would not change a table
 - **Always ask at least one question.** When nothing is missing, ask about the riskiest reading you made
+
+**When the developer chooses no database**, stop: write no files. Report the choice, the reason, where the data lives instead, and what would make a database necessary later. Say which context files still describe a database, so they can be corrected. If nobody can answer the size question, never assume no database: use your recommendation between basic and full.
 
 If nobody can answer, do not stop and do not settle it silently: write the draft with your recommended answer, and list the item under Open questions with what would change.
 
@@ -70,10 +81,29 @@ If nobody can answer, do not stop and do not settle it silently: write the draft
 9. Every index names the query it serves
 10. A currency is stored once, on the parent (the invoice), when its child rows can never differ from it
 11. An exclusion constraint is named `ex_<table>_<columns>`
+12. Use the tightest type that holds every real value: a length from the requirements, `date` when there is no time, `integer` for a count
+
+**Transactions**
+
+Follow the schema file's Transactions section. An older one may not have it; these still apply.
+
+13. List every use case that writes more than one row, or decides a write from what it has read. Give each its transaction boundary: the rows that commit together, `audit_events` included
+14. For each, name what stops two at once from breaking the rule: a constraint first, then the `version` check, then a row lock, and `SERIALIZABLE` last, with a retry
+15. An outside call stays outside the transaction. When its message must not be lost, design the table that holds it until it is sent
+16. A request, webhook or job that can arrive twice needs a column with a unique constraint that recognises the second one
+
+**Growth and imports**
+
+17. Give each large table a retention rule: how long rows stay, then archived or deleted, and by what. Partition only when the expected size or the retention rule needs it, and say so under Decisions. A partitioned table's primary key and unique constraints must include the partition column. Never plan sharding unless a requirement needs it
+18. Imported or outside data is untrusted. Keep its source and the source's own id, unique together, and say how duplicates and out-of-range rows are caught before they reach the main tables
+
+**Overlap**
+
+19. When the tables are listed, compare them with each other and with any existing models, using [probing.md](probing.md) — Overlap. For each finding, ask whether to merge, split or keep, in the question UI. Never merge or split silently; if nobody can answer, keep the version that loses no information and list it under Open questions
 
 ## Step 4 — Play Back
 
-Show the domains, one line per table, the cross-domain links, and the decisions you made. Ask: "Is this right, and is anything missing?" Write the files only after the developer confirms. If nobody can answer, go on to Step 5.
+Show the size chosen, the domains, one line per table, the cross-domain links, the transactions, and the decisions you made. Ask: "Is this right, and is anything missing?" Write the files only after the developer confirms. If nobody can answer, go on to Step 5.
 
 ## Step 5 — Write the Draft
 
@@ -85,11 +115,14 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 > Status: **Draft** · <date> · Diagram: [database-design.dbml](database-design.dbml)
 > Rules: [<schema file>](<relative path>)
 
+## Purpose
+<What the database stores and who uses it, in two or three sentences from the overview. The size chosen, basic or full, and why.>
+
 ## Domains
 | Domain (schema) | Responsible for | Tables |
 
 ## Overview diagram
-<!-- one Mermaid erDiagram: every table, names only, and the relations -->
+<!-- the conceptual model: one Mermaid erDiagram, every table, names only, and the relations -->
 
 ## <domain>
 ### `<domain>.<table>`
@@ -104,6 +137,15 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 ## Rules and where they are enforced
 | Requirement or rule | Enforced by |
 
+## Transactions
+| Use case | Commits together | Two at once | Arrives twice |
+
+## Growth and retention
+| Table | Rows per year | Kept for | Then |
+
+## Imports and outside data
+| Source | Target tables | Duplicate when | Checks before saving |
+
 ## Decisions
 | Decision | Why | Alternative rejected |
 
@@ -115,6 +157,7 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 ````
 
 - One `## <domain>` section per domain, `public` last. For `audit_events`, link to the schema file instead of listing its columns
+- Leave out Cross-domain links, Transactions, Growth and retention, or Imports and outside data when the project has nothing to put there. Growth and retention lists only the large tables and any with a retention rule
 - State the audit columns once, above the first table: which tables carry them, and which do not
 - A partial unique index goes under Indexes, with its `where`. A full unique constraint goes under Constraints
 - Mermaid entity names cannot contain a dot: write `billing_invoices["billing.invoices"]`
@@ -126,9 +169,12 @@ Once the draft is written, read [dbml.md](dbml.md) and create `docs/erd/database
 ## Step 7 — Check
 
 1. Every requirement appears in Coverage, and every table serves one, except `audit_events` and the identity tables
-2. Go through the schema file section by section (naming, normalization, indexes, audit columns, `audit_events`, identity tables) and check both files against each rule. A rule the design has to break is listed under Decisions with the reason
-3. The `.md` and the `.dbml` list the same tables, columns and foreign keys
-4. The DBML parses. [dbml.md](dbml.md) has the command. It downloads a package, so run it only if the project's rules and the developer allow it; otherwise report it as not checked
+2. Go through the schema file section by section (naming, normalization, indexes, transactions, audit columns, `audit_events`, identity tables) and check both files against each rule. A rule the design has to break is listed under Decisions with the reason
+3. ACID: every use case that writes more than one row, or decides from what it read, is under Transactions, and each constraint, lock or unique key named there exists in the tables
+4. No two tables hold the same fact, and every merge, split or overlap kept on purpose is under Decisions, or under Open questions when nobody answered
+5. Simplicity: for each table, ask what breaks without it. If no requirement does, remove it; if it could be a column, ask the developer
+6. The `.md` and the `.dbml` list the same tables, columns and foreign keys
+7. The DBML parses. [dbml.md](dbml.md) has the command. It downloads a package, so run it only if the project's rules and the developer allow it; otherwise report it as not checked
 
 Fix what fails, then stop. Do not write models or migrations, edit the context files, or commit.
 
@@ -138,6 +184,7 @@ Fix what fails, then stop. Do not write models or migrations, edit the context f
 ## Database design (draft)
 
 Written:   docs/erd/database-design.md, docs/erd/database-design.dbml
+Size:      full
 Domains:   scheduling (4), billing (3), public (1) — 8 tables
 Coverage:  FR-1 to FR-12, all covered
 DBML:      parses with @dbml/cli (or: not checked)
@@ -158,5 +205,9 @@ Under Conflicts, list each place where the schema file and the design disagree. 
 | Tables without a domain, or in `public` (only `audit_events` is) | Always `<domain>.<table>`, in both files |
 | Turning a vague line ("refunds are handled") into a table silently | Ask; if nobody answers, list it under Open questions |
 | Leaving out `audit_events`, or shortening its columns | It is in every design, complete in the DBML |
+| A full design for a project that needs three tables, or none | Settle the size first, and recommend the smallest that fits |
+| Merging tables only because their columns look alike | Merge when they are the same thing with the same rules; ask first |
+| Asking in open text when the choices can be named | Use the question UI, with options and a recommendation |
+| "The service checks it first" as the only guard against two at once | A constraint, the `version` check or a lock, named under Transactions |
 | Adding tables the requirements don't mention, "for later" | No requirement, no table |
 | Writing the `.dbml` first and the plan from it | The plan holds the reasons; the DBML follows it |
