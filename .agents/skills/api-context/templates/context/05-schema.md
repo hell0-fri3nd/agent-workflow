@@ -106,6 +106,25 @@ audit event, is a fact about that moment. Store it.
 9. Every index slows writes. Prove a new one with `explain (analyze, buffers)`, and drop unused ones
 10. On a large live table, build it with `create index concurrently`
 
+## Transactions
+
+Every write is ACID:
+
+1. **Atomic.** Writes that belong together, and their audit event, are one transaction. The service
+   commits once per use case
+2. **Consistent.** A rule the database can hold is a constraint, even when the code checks it too. A
+   violated one becomes a `409` or `422`, never a `500`
+3. **Isolated.** `READ COMMITTED` by default. Reading a value, then writing because of it, is a race:
+   protect it with a constraint, the `version` check or `select … for update`. Use `SERIALIZABLE` only
+   when none of these can hold the rule
+4. **Durable.** Report success only after the commit. Never turn off `fsync` or `synchronous_commit`
+5. Lock rows in one fixed order. On a deadlock (`40P01`) or serialization failure (`40001`), retry the
+   whole transaction, a limited number of times
+6. Keep it short: no outside call, upload or wait inside. Work that must follow the commit is saved as a
+   row in the same transaction and sent afterwards
+7. A request or message that can arrive twice carries a key with a unique constraint, so the second
+   one changes nothing
+
 ## Audit columns (every table, non-negotiable)
 
 Every table except `audit_events` carries these, by inheriting `AuditBase` in `core/models.py`:
@@ -229,4 +248,4 @@ _To be defined._
 
 The suggested tables are a starting point, not a contract. Change them through a revision, and
 update the DBML and this file in the same change. The naming, one schema per domain,
-normalization and index rules, the audit columns, and `audit_events` are not open for change.
+normalization, index and transaction rules, the audit columns, and `audit_events` are not open for change.

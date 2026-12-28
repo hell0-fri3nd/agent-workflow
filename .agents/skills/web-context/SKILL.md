@@ -122,7 +122,7 @@ Once `00` and `01` are written, or if the developer kept them, read [derive.md](
 
 `context/03-coding-rules.md` has no open section and stays as copied.
 
-**Check the budget.** Each file in `context/` has a standard budget of **3,000 tokens**, fixed text included, because later sessions load these files whole. `context/04-design-system.md` has 4,000 and `context/05-schema.md` has 5,000, because their fixed rules alone take about 3,000 and 3,700. After writing, run:
+**Check the budget.** Each file in `context/` has a standard budget of **3,000 tokens**, fixed text included, because later sessions load these files whole. `context/04-design-system.md` has 4,000 and `context/05-schema.md` has 5,000, because their fixed rules alone take about 3,000 and 4,000. After writing, run:
 
 ```bash
 node <skill>/scripts/scaffold.mjs budget

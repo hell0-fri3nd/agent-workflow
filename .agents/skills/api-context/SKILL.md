@@ -28,7 +28,7 @@ context/
   02-architecture.md              # stack, layers, folder structure, configuration
   03-coding-rules.md              # principles, Pythonic rules, Pydantic, errors, async
   04-api-design.md                # resources, status codes, errors, lists, endpoints
-  05-schema.md                    # naming, normalization, indexes, audit columns, audit_events, suggested tables
+  05-schema.md                    # naming, normalization, indexes, transactions, audit columns, audit_events, suggested tables
   06-security.md                  # OWASP API Top 10, JWT validation, secrets, logging
 ```
 
@@ -121,7 +121,7 @@ Once `00` and `01` are written, or if the developer kept them, read [derive.md](
 
 `context/03-coding-rules.md` has no open section and stays as copied.
 
-**Check the budget.** Each file in `context/` has a standard budget of **3,000 tokens**, fixed text included, because later sessions load these files whole. `context/05-schema.md` has 4,000, because its fixed rules alone take about 3,100. After writing, run:
+**Check the budget.** Each file in `context/` has a standard budget of **3,000 tokens**, fixed text included, because later sessions load these files whole. `context/05-schema.md` has 4,500, because its fixed rules alone take about 3,400. After writing, run:
 
 ```bash
 node <skill>/scripts/scaffold.mjs budget
@@ -147,7 +147,7 @@ Written:     AGENTS.md, CLAUDE.md, context/ (6 of 7)
 Overwritten: none
 Skipped:     context/06-security.md — kept, already filled
 
-Budget:      all within budget (largest: context/05-schema.md, ~3,100 of 4,000)
+Budget:      all within budget (largest: context/05-schema.md, ~3,400 of 4,500)
 
 Derived from 00 and 01 — please review:
   context/02-architecture.md — 4 decisions, setup steps (defaults: Poetry, SQLAlchemy)

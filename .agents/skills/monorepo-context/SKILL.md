@@ -121,7 +121,7 @@ Read [derive.md](derive.md) and follow it, with no further questions:
 
 Both `02-coding-rules.md` files have no open section and stay as written.
 
-**Check the budget.** Each context file has 3,000 tokens, fixed text included, because later sessions load them whole. `api/context/04-schema.md`, `web/context/01-architecture.md` and `web/context/03-design-system.md` have 4,000.
+**Check the budget.** Each context file has 3,000 tokens, fixed text included, because later sessions load them whole. `web/context/01-architecture.md` and `web/context/03-design-system.md` have 4,000, and `api/context/04-schema.md` has 4,500.
 
 ```bash
 node <skill>/scripts/scaffold.mjs budget

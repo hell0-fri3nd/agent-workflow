@@ -184,6 +184,25 @@ Commit the contract, both emitted files and the migration. A person runs these c
 **Prisma 7 does not work here.** No `PrismaClient`, `@prisma/client`, `generator` or
 `datasource` blocks, `findMany`, `prisma generate`, `migrate dev` or `db push`.
 
+### Transactions
+
+Every write is ACID:
+
+1. **Atomic.** Writes that belong together, and their audit event, are one transaction. It is one
+   `db.transaction` in `data/`
+2. **Consistent.** A rule the database can hold is a constraint, even when the code checks it too. A
+   violated one becomes an error from `lib/errors.ts`
+3. **Isolated.** `READ COMMITTED` by default. Reading a value, then writing because of it, is a race:
+   protect it with a constraint, the `version` check or `select … for update`. Use `SERIALIZABLE` only
+   when none of these can hold the rule
+4. **Durable.** Report success only after the commit. Never turn off `fsync` or `synchronous_commit`
+5. Lock rows in one fixed order. On a deadlock (`40P01`) or serialization failure (`40001`), retry the
+   whole transaction, a limited number of times
+6. Keep it short: no outside call, upload or wait inside. Work that must follow the commit is saved as a
+   row in the same transaction and sent afterwards
+7. A request or message that can arrive twice carries a key with a unique constraint, so the second
+   one changes nothing
+
 ### Default table: `audit_events` (every project, non-negotiable)
 
 One table for every change to business data and every security event: when, where, who and
@@ -277,4 +296,4 @@ _To be defined._
 |---|---|---|---|---|
 
 The suggested tables and schemas are a starting point. When one changes, update the DBML and
-this table in the same change. The naming, one schema per domain, normalization, index rules, field types and `audit_events` above are not open for change.
+this table in the same change. The naming, one schema per domain, normalization, index and transaction rules, field types and `audit_events` above are not open for change.
