@@ -17,7 +17,7 @@
 - Docstrings on public service methods and `core/` exports: what it does, what it raises
 - A function longer than 30 lines, or with more than four parameters, is doing too much
 - A file longer than 100 lines (about 1,000 tokens) is split by responsibility — see
-  [01-architecture.md](01-architecture.md) — When a file outgrows one responsibility
+  When a file outgrows one responsibility, below
 
 ## Python
 
@@ -86,12 +86,53 @@ PurchaseOrderServiceDep = Annotated[PurchaseOrderService, Depends()]
 
 - One service class per responsibility. A second one splits `services.py` into
   `services/<responsibility>.py`
-- Tables in a resource's `models.py` inherit `AuditBase` from `core/models.py` (`__abstract__ = True`) and set
+- Tables in a domain's `models.py` inherit `AuditBase` from `core/models.py` (`__abstract__ = True`) and set
   `__tablename__`; columns are `Mapped[...]` with `mapped_column`, never a bare `Column`
+
+## When a file outgrows one responsibility
+
+A layer file starts as one file. It becomes a **package with one file per
+responsibility** as soon as any of these is true:
+
+1. It holds **more than one class** — two service classes, two dependency classes
+2. Its functions or methods serve **more than one responsibility** — submitting an order
+   and approving it are two, even inside one class
+3. It passes **100 lines** — about 1,000 tokens, so an agent can read one responsibility
+   whole and cheaply. Aim well under it; 100 is the maximum, not the target
+
+One responsibility is one business rule or use-case group a person would name on its own:
+`submission`, `approval`, `cancellation`, `receiving`. Not a technical grouping like `helpers` or `utils`.
+
+```
+purchase_orders/
+├── __init__.py
+├── router.py
+├── schemas.py
+├── models.py
+├── dependencies.py
+└── services/
+    ├── __init__.py          # from .submission import SubmissionService; from .approval import ApprovalService; __all__
+    ├── submission.py        # SubmissionService: draft, submit, withdraw
+    └── approval.py          # ApprovalService: approve, reject
+```
+
+Rules:
+
+- One responsibility per file, named after it in `snake_case`: `services/submission.py`,
+  `services/approval.py`. One class per file, named after it: `SubmissionService`, `ApprovalService`
+- The package `__init__.py` re-exports every public class and lists it in `__all__`, so
+  callers keep importing `from .services import ApprovalService` — splitting never changes an import
+- Files in one package do not import each other's internals. Shared logic between them
+  moves to a `_shared.py` file in that package. When another domain in the module needs it, it
+  is exported from the domain's `__init__.py`; when another module needs it, it moves to `core/`
+- The same rule applies to `schemas.py` → `schemas/`, `dependencies.py` → `dependencies/`,
+  `router.py` → `routers/` and `models.py` → `models/`
+- When the responsibilities are really separate domains — own endpoints, own tables —
+  make a new domain instead of a package
 
 ## Pydantic on every way in and out
 
-1. Every request body, query model, and response is a Pydantic class in the resource's `schemas.py`
+1. Every request body, query model, and response is a Pydantic class in the domain's `schemas.py`
 2. Separate classes per direction: `<Thing>Create`, `<Thing>Update`, `<Thing>Read` — never
    one class for all three. An endpoint returns `<Thing>Read`, never the SQLAlchemy model
 3. `model_config = ConfigDict(extra="forbid")` on input classes, so unknown fields are refused

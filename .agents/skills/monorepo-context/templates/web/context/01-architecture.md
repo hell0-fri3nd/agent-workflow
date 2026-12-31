@@ -11,7 +11,7 @@ How the project is set up from an empty folder, and how it is run and checked da
 These steps are for a person. An agent writes the files and **does not run** the commands —
 see [AGENTS.md](../../AGENTS.md).
 
-<!-- open: numbered steps with the exact commands — Node version and package manager, creating the app, adding shadcn/ui and its components, environment file, starting the API first, running in development and production, the checks before a change is done -->
+<!-- open: numbered steps with the exact commands — Node version and package manager, creating the app, adding shadcn/ui and its components, the modular monolith (one route group per module and one folder per domain, from the API's Modules, with `data/<module>/index.ts`), environment file, starting the API first, running in development and production, the checks before a change is done -->
 _To be defined._
 
 ## 2. Project-Specific Decisions
@@ -40,6 +40,11 @@ above with the reason, in the same change that introduces it.
 
 ## 4. Folder Structure
 
+A **modular monolith**, split by the same modules and domains as `api/`: a module is a route
+group, a domain is a folder inside it, and `data/<module>/index.ts` is the only way in from
+another module. The modules and their domains are listed once, in
+[api/context/01-architecture.md — Modules](../../api/context/01-architecture.md).
+
 ```
 web/
 ├── context/                    # these context documents
@@ -59,23 +64,26 @@ web/
 │   │   ├── onboarding/         # only when a requirement has onboarding
 │   │   └── (portal)/
 │   │       ├── layout.tsx      # the signed-in shell: sidebar, header
-│   │       └── <domain>/       # a real name, as in api/: procurement
-│   │           ├── _components/    # components only this domain uses — not a route
-│   │           ├── _lib/           # helpers only this domain uses — not a route
-│   │           └── purchase-orders/
+│   │       └── (<module>)/     # a module, as in api/: (procurement) — not in the URL
+│   │           ├── _components/    # components two or more of its domains use — not a route
+│   │           └── <domain>/       # a domain, as in api/: purchase-orders — in the URL
+│   │               ├── _components/    # components only this domain uses — not a route
+│   │               ├── _lib/           # helpers only this domain uses — not a route
 │   │               ├── page.tsx    # Server Component
 │   │               ├── loading.tsx # skeleton in the page's shape
 │   │               └── error.tsx   # plain cause + an action
 │   └── api/events/route.ts     # only with live updates (§8)
-├── actions/                    # Server Actions, <resource>.ts; auth.ts: sign in, sign out
+├── actions/                    # Server Actions, <module>/<domain>.ts; auth/sessions.ts: sign in, sign out
 ├── data/                       # server only: the one place that calls the API
 │   ├── api-client.ts           # apiFetch(): base URL, token, request id, errors, zod parsing
-│   └── <resource>.ts           # noteData.list(), noteData.get() ...
+│   └── <module>/
+│       ├── index.ts            # the module's public surface: what another module may import
+│       └── <domain>.ts         # purchaseOrderData.list(), purchaseOrderData.get() ...
 ├── components/
 │   ├── ui/                     # shadcn primitives, as generated — never hand-edited
-│   └── custom/                 # custom- components used by two or more domains
+│   └── custom/                 # custom- components used by two or more modules
 ├── stores/                     # zustand stores: UI state only
-├── types/                      # zod schemas matching the API's, and the types inferred from them
+├── types/                      # <module>/<domain>.ts: zod schemas matching the API's, and the types inferred from them
 ├── lib/
 │   ├── env.ts                  # environment variables, parsed once
 │   ├── session.ts              # server only: the two cookies, getCurrentUser()
@@ -87,16 +95,23 @@ web/
 
 - Pages read and Server Actions write. Both are thin: take the input, call `data/`, return the
   result. Imports go one way: `app/` and `actions/` → `data/` → the API
-- **Three route groups, no more:** `(auth)`, `(protected)` and `(portal)`. Ask me before adding
-  another
-- **A domain is a real folder** in `(portal)/`, kebab-case, named as in `api/`. It is in the URL:
-  `/procurement/purchase-orders`. It never takes the name of a public page, `onboarding` or `api`
-- A screen that spans domains, such as `/dashboard`, sits directly in `(portal)/`
+- **The route groups:** `(auth)`, `(protected)`, `(portal)`, and one per module inside `(portal)/`.
+  Ask me before adding any other
+- **A module is a route group** in `(portal)/`, kebab-case, named as in `api/`: `(procurement)`.
+  It is not in the URL
+- **A domain is a real folder** in its module's group, kebab-case, named as in `api/`. It is in
+  the URL: `/purchase-orders`. Its name is unique across the app, because two route groups that
+  resolve to the same path fail the build. It never takes the name of a public page,
+  `onboarding` or `api`
+- A screen that spans modules, such as `/dashboard`, sits directly in `(portal)/`
+- `data/`, `actions/` and `types/` follow the modules: `data/<module>/<domain>.ts`. Another module
+  imports only from `data/<module>/index.ts`
 - `proxy.ts` sends a visitor without a session to `/sign-in`, by the paths in `lib/routes.ts`,
   because a route group is not part of the URL. With onboarding, `(portal)/layout.tsx` sends a
   user who has not finished it to `/onboarding`. Both are navigation; the API decides access
-- A component starts in its domain's `_components/`. When a second domain needs it, it moves
-  to `components/custom/` in the same change. A domain never imports another domain's files
+- A component starts in its domain's `_components/`. When another domain in the same module
+  needs it, it moves to the module's `_components/`; when another module needs it, to
+  `components/custom/`, in the same change. A module never imports another module's files
 
 ## 5. Data Flow
 
@@ -118,7 +133,7 @@ Write   form ─▶ actions/ ────────────┘
 | Report a failure | `actions/` | `{ ok: true, data }` or `{ ok: false, error, fieldErrors? }`. A `422` fills `fieldErrors` from `details` |
 | Cache | Nothing by default | A response for a signed-in user never goes in a shared cache |
 
-**Schemas** are in `types/<resource>.ts`. Field names are the API's, in `snake_case`. Reading and
+**Schemas** are in `types/<module>/<domain>.ts`. Field names are the API's, in `snake_case`. Reading and
 writing have separate schemas, and limits match the API's. Ids are UUID strings, times are ISO
 8601 in UTC and formatted only for display, dates are `YYYY-MM-DD` strings, and money is a
 decimal string with its currency, never added up as a floating-point number. A response that

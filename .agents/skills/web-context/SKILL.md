@@ -23,12 +23,12 @@ Never retype a template. The script copies them byte for byte; you only ever edi
 AGENTS.md                         # workflow rules + which context to read
 CLAUDE.md                         # @AGENTS.md
 context/
-  00-project-overview.md          # project, roles, main flow, screens, scope, domains
-  01-product-requirements.md      # functional and non-functional requirements, business rules, data, backend, constraints, look
-  02-architecture.md              # setup, decisions, stack, folders, data flow, configuration
+  00-project-overview.md          # project, roles, main flow
+  01-product-requirements.md      # scope, functional and non-functional requirements, business rules, data, sign-in, integrations, constraints
+  02-architecture.md              # setup, decisions, stack, modules, folders, data flow, configuration
   03-coding-rules.md              # functions, naming, TypeScript, state, effects, the Next.js way, server code, components, no comments
-  04-design-system.md             # principles, UX laws, decision rules, accessibility, color, type, space, states, copy
-  05-schema.md                    # zod schemas, field types, PostgreSQL naming, normalization, indexes, Prisma, audit_events, suggested tables
+  04-design-system.md             # screens, principles, UX laws, decision rules, accessibility, color, type, space, states, copy
+  05-schema.md                    # PostgreSQL naming, modules as schemas, normalization, indexes, Prisma, audit_events, suggested tables
   06-security.md                  # OWASP Top 10:2025, sessions, Server Actions, headers, secrets
 ```
 
@@ -37,8 +37,8 @@ context/
 An open section is a `<!-- open: ... -->` comment followed by `_To be defined._`:
 
 ```md
-## Domains
-<!-- open: one row per domain — its folder in app/(protected)/(portal)/, a real name in kebab-case such as procurement, and what it is responsible for. Sign-in screens are in (auth) -->
+## Main flow
+<!-- open: the most important flow, as numbered steps — who acts, what they do, what the system does, what they see next, and what happens when a step is rejected, cancelled, late or fails -->
 _To be defined._
 ```
 
@@ -92,22 +92,23 @@ Read [interview.md](interview.md) now, and follow it. It fills, from one convers
 |------|----------|
 | `context/00-project-overview.md` | every open section |
 | `context/01-product-requirements.md` | every open section |
+| `context/04-design-system.md` | Themes, Project tokens, Fonts and type roles, Shape and look, Project art — only what the developer says about the look |
 
 - **Open with one general question** about the whole project. Do not start from a list of narrow questions
 - **Then probe, with no question limit,** until every checklist item in `interview.md` is satisfied. Stop early only for items the developer explicitly leaves open
-- **Ask only about these two files.** The rest is derived in Step 6, not asked. The look comes from the project's `docs/ui-ux/` folder if it exists, otherwise from the standard admin layout; check for the folder before the first question
+- **Ask only about these two files and the look.** The rest is derived in Step 6, not asked. The look comes from the project's `docs/ui-ux/` folder if it exists, otherwise from the standard admin layout; check for the folder before the first question
 - **One question per message**, with a progress line above it
 - If the developer gave a brief, read it all first instead of the opening question, and probe only its gaps
 - Checklist items for a file skipped in Step 3 are not asked
-- Write the two files only after the developer confirms the playback
+- Write the files only after the developer confirms the playback
 
 **Write.** These rules hold here and in Step 6. For each open section in the files you wrote or overwrote in Step 4 — never in a skipped file:
 
 - Replace `_To be defined._` with the content; keep the `<!-- open: ... -->` comment above it
 - Where an empty table follows `_To be defined._`, fill that table instead of adding a new one
-- In `00` and `01`, use only what the developer said, confirmed in a playback, or the brief states. In `02` to `06`, use only what follows from `00` and `01`, from `docs/ui-ux/`, or a default listed in `derive.md`. Never invent features, screens, roles, colors or fonts to fill a gap
+- In `00`, `01` and the look sections of `04`, use only what the developer said, confirmed in a playback, or the brief states. Elsewhere in `02` to `06`, use only what follows from `00` and `01`, from `docs/ui-ux/`, or a default listed in `derive.md`. Never invent features, screens, roles, colors or fonts to fill a gap
 - What you cannot answer stays `_To be defined._`, and is listed as still open in the report
-- Record the brand color the developer gave in `01`. In `04`, colors are tokens and their meaning; the values go in `app/globals.css`
+- What the developer says about the look goes straight into `04`'s Themes, Project tokens, Fonts and type roles, Shape and look and Project art. In `04`, colors are tokens and their meaning; the values go in `app/globals.css`
 
 ## Step 6 — Derive the Rest (interview mode only)
 
@@ -115,9 +116,9 @@ Once `00` and `01` are written, or if the developer kept them, read [derive.md](
 
 | File | Sections |
 |------|----------|
-| `context/02-architecture.md` | Architecture Setup, Project-Specific Decisions |
-| `context/04-design-system.md` | Themes, Project tokens, Fonts and type roles, Shape and look, App layout, Project art, Component inventory, Project UI/UX Rules |
-| `context/05-schema.md` | Suggested Tables and Schemas |
+| `context/02-architecture.md` | Modules, Architecture Setup, Project-Specific Decisions |
+| `context/04-design-system.md` | Screens; Themes, Project tokens, Fonts and type roles, Shape and look and Project art when the interview left them open; App layout, Component inventory, Project UI/UX Rules |
+| `context/05-schema.md` | Suggested Tables |
 | `context/06-security.md` | Project-Specific Security |
 
 `context/03-coding-rules.md` has no open section and stays as copied.
@@ -153,9 +154,9 @@ Budget:      all within budget (largest: context/04-design-system.md, ~3,500 of 
 Derived from 00 and 01 — please review:
   context/02-architecture.md — 5 decisions, setup steps (defaults: Node LTS, npm, PostgreSQL with Prisma)
   context/04-design-system.md — from docs/ui-ux/ (3 files): themes, 4 tokens, fonts, layout (defaults: type-role classes, docs/components.md)
-  context/05-schema.md — 5 resources
+  context/05-schema.md — 5 tables
   context/06-security.md — 3 rules
-Not covered: FR-9 — names a screen that is not in Screens
+Not covered: FR-9 — no screen in Screens does it
 
 Still open (1):
   context/01-product-requirements.md — Constraints and decisions: hosting not chosen
@@ -171,7 +172,7 @@ List every `_To be defined._` that remains: `grep -rn "_To be defined._" AGENTS.
 | Running it at a monorepo root | Run it inside `web/`; the context belongs to the web app |
 | Editing fixed text to suit this project | Fixed text is the same everywhere. Ask the developer |
 | Filling an open section with a plausible guess | Probe until it is clear, or leave `_To be defined._` |
-| Making a route group per domain | Only `(auth)`, `(protected)` and `(portal)`. A domain is a plain folder in `(portal)/`. Ask before adding another group |
+| Putting a module in the URL, or making a route group per domain | A module is a route group `(<module>)/` in `(portal)/`; a domain is a plain folder inside it, and only the domain is in the URL: `/purchase-orders`. Besides `(auth)`, `(protected)`, `(portal)` and one group per module, ask before adding another group |
 | Picking colors or fonts for the developer | Use what they said, then `docs/ui-ux/` if it exists, then the standard admin layout |
 | Not checking for `docs/ui-ux/` | Check before the first question. If it exists, read every file in it |
 | Asking several questions in one message | One question per message; probe the answer before the next |

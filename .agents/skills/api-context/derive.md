@@ -9,10 +9,11 @@ questions here.
 
 | File — section | Derive from |
 |----------------|-------------|
+| `02-architecture.md` — Modules | Functional requirements (Module, Domain), In scope. Write it first: everything after names these modules |
 | `02-architecture.md` — Architecture setup | The setup defaults below, changed by Constraints and decisions |
-| `02-architecture.md` — Project-specific decisions | Integrations and background work, Constraints and decisions, Non-functional requirements. A table: concern, decision, reason |
+| `02-architecture.md` — Project-specific decisions | Sign-in and accounts, Integrations and background work, Constraints and decisions, Non-functional requirements. A table: concern, decision, reason |
 | `03-coding-rules.md` | Nothing. It has no open section; leave it as copied |
-| `05-schema.md` — Suggested tables | `docs/erd/database-design.dbml` when it exists; otherwise Data, Business rules, Domains. Follow that file's naming, normalization and index rules; audit columns and `audit_events` are implied, not listed. Group the rows by domain; each domain is a schema. |
+| `05-schema.md` — Suggested tables | `docs/erd/database-design.dbml` when it exists; otherwise Data, Business rules, Modules. Follow that file's naming, normalization and index rules; audit columns and `audit_events` are implied, not listed. Group the rows by module; each module is a schema. |
 | `04-api-design.md` — Endpoints | Functional requirements, Users and roles, and the tables just written. Follow that file's resource rules |
 | `06-security.md` — Project-specific security | Users and roles, who may see a row (Data), retention, regulated data, integrations |
 
@@ -23,7 +24,8 @@ questions here.
    marked `(default)`. A line with no source is not written
 2. **Every functional requirement is covered.** Each FR has at least one endpoint, or a
    background job under Project-specific decisions. List any FR with neither in the report
-3. **Every role that calls an endpoint exists** in Users and roles
+3. **Every role that calls an endpoint exists** in Users and roles, and **every module and domain**
+   named in a functional requirement is in `02` — Modules
 4. **A gap stays open.** When the sources do not settle a section, leave `_To be defined._`
    and report which requirement is missing. When a section needs nothing beyond the fixed
    rules, write "None beyond the fixed rules above."

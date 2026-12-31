@@ -23,9 +23,9 @@ Never retype a template. The script copies them byte for byte; you only ever edi
 AGENTS.md                         # workflow rules + which context to read
 CLAUDE.md                         # @AGENTS.md
 context/
-  00-project-overview.md          # project, roles, main flow, scope, domains
-  01-product-requirements.md      # functional and non-functional requirements, business rules, data, integrations, constraints
-  02-architecture.md              # stack, layers, folder structure, configuration
+  00-project-overview.md          # project, roles, main flow
+  01-product-requirements.md      # scope, functional and non-functional requirements, business rules, data, sign-in, integrations, constraints
+  02-architecture.md              # stack, layers, modules, folder structure, configuration
   03-coding-rules.md              # principles, Pythonic rules, Pydantic, errors, async
   04-api-design.md                # resources, status codes, errors, lists, endpoints
   05-schema.md                    # naming, normalization, indexes, transactions, audit columns, audit_events, suggested tables
@@ -37,8 +37,8 @@ context/
 An open section is a `<!-- open: ... -->` comment followed by `_To be defined._`:
 
 ```md
-## Domains
-<!-- open: one line per domain — its name (plural, snake_case) and what it is responsible for -->
+## Main flow
+<!-- open: the most important flow, as numbered steps — who acts, what the system does, and what happens when a step is rejected, cancelled, late or fails -->
 _To be defined._
 ```
 
@@ -114,7 +114,7 @@ Once `00` and `01` are written, or if the developer kept them, read [derive.md](
 
 | File | Sections |
 |------|----------|
-| `context/02-architecture.md` | Architecture setup, Project-specific decisions |
+| `context/02-architecture.md` | Modules, Architecture setup, Project-specific decisions |
 | `context/04-api-design.md` | Endpoints |
 | `context/05-schema.md` | Suggested tables |
 | `context/06-security.md` | Project-specific security |
@@ -150,7 +150,7 @@ Skipped:     context/06-security.md — kept, already filled
 Budget:      all within budget (largest: context/05-schema.md, ~3,400 of 4,500)
 
 Derived from 00 and 01 — please review:
-  context/02-architecture.md — 4 decisions, setup steps (defaults: Poetry, SQLAlchemy)
+  context/02-architecture.md — 3 modules, 4 decisions, setup steps (defaults: Poetry, SQLAlchemy)
   context/04-api-design.md — 14 endpoints, covering FR-1 to FR-11
   context/05-schema.md — 6 tables
 Not covered: FR-12 — no endpoint or job follows from it

@@ -63,7 +63,7 @@ Read by what the task touches — the named documents, not all of them, every ti
 |-------|------------|------|
 | Any Python | [api/context/02-coding-rules.md](api/context/02-coding-rules.md) | |
 | An endpoint | [api/context/03-api-design.md](api/context/03-api-design.md) | [api/context/01-architecture.md](api/context/01-architecture.md) |
-| A new domain or resource | [api/context/01-architecture.md](api/context/01-architecture.md) | [api/context/03-api-design.md](api/context/03-api-design.md) — Adding a domain or a resource |
+| A new module or domain | [api/context/01-architecture.md](api/context/01-architecture.md) | [api/context/03-api-design.md](api/context/03-api-design.md) — Adding a module or a domain |
 | A table, column or migration | [api/context/04-schema.md](api/context/04-schema.md) | `docs/erd/database-design.dbml`, when it exists: the project's tables |
 | Permissions, passwords, input handling | [api/context/05-security.md](api/context/05-security.md) | |
 
@@ -72,7 +72,7 @@ Read by what the task touches — the named documents, not all of them, every ti
 | Doing | Read first | Then |
 |-------|------------|------|
 | Any TypeScript or TSX | [web/context/02-coding-rules.md](web/context/02-coding-rules.md) | |
-| A page, route, layout or domain | [web/context/01-architecture.md](web/context/01-architecture.md) | [web/context/03-design-system.md](web/context/03-design-system.md) |
+| A page, route, layout, module or domain | [web/context/01-architecture.md](web/context/01-architecture.md) | [web/context/03-design-system.md](web/context/03-design-system.md) |
 | Reading or writing data, a zod schema, a form's validation | [web/context/01-architecture.md](web/context/01-architecture.md) — Data flow | [api/context/03-api-design.md](api/context/03-api-design.md) |
 | A screen, a component, copy, color or type | [web/context/03-design-system.md](web/context/03-design-system.md) | [web/context/02-coding-rules.md](web/context/02-coding-rules.md) |
 | A Server Action, a route handler, a webhook, headers, secrets | [web/context/04-security.md](web/context/04-security.md) | |
@@ -90,8 +90,8 @@ only contract between them.
 
 ## Before building a new feature
 
-1. Read [context/00-project-overview.md](context/00-project-overview.md) — Project, In scope,
-   Out of scope — then [context/01-product-requirements.md](context/01-product-requirements.md)
+1. Read [context/00-project-overview.md](context/00-project-overview.md) — Project — then
+   [context/01-product-requirements.md](context/01-product-requirements.md) — In scope, Out of scope
 2. Decide where the feature stands:
    - **Fits In scope**: build it
    - **Listed in Out of scope**: stop, say so, and ask me

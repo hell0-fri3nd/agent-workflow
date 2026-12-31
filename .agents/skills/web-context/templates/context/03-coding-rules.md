@@ -39,7 +39,7 @@ export default CustomStatCard;
 | Hook | `use<Name>` | `useNow` |
 | Event handler | `handle<Event>`; as a prop, `on<Event>` | `handleSelect`, `onSelect` |
 | Server Action | camelCase verb | `createNote` |
-| DAL object | `<resource>Data` with verb keys | `noteData.list(filters)` |
+| DAL object | `<domain>Data` with verb keys | `purchaseOrderData.list(filters)` |
 | zod schema and its type | `<name>Schema` → PascalCase | `noteSchema` → `Note` |
 | zustand hook | `use<Name>Store` | `useUiStore` |
 | Constant | UPPER_SNAKE_CASE | `MAX_UPLOAD_MB` |
@@ -61,6 +61,23 @@ export default CustomStatCard;
 - `async` / `await`, with `try` / `catch` at the boundary. `redirect()` and `notFound()` work by throwing: call them outside the `try`, or the `catch` swallows them.
 - `cn('a', isOn && 'b')` for conditional classes.
 - Don't be clever. If a one-liner needs a second read, split it.
+
+### zod schemas
+
+One file per domain: `types/<module>/<domain>.ts`.
+
+| Schema | Name | Used by |
+|---|---|---|
+| What a screen receives | `noteSchema` → `Note` | `data/`: the shape it returns, and the parser for an API's response |
+| Input to create / change | `createNoteSchema`, `updateNoteSchema` | the form and its Server Action |
+| Filters in the URL | `noteFiltersSchema` → `NoteFilters` | the page, to parse `searchParams` |
+
+- **Separate schemas for reading and writing.** An input schema never holds a server-owned field: `id`, audit fields, owner, role, or a status only the backend may set.
+- **One schema per input, used twice:** by the form in the browser and again by the action on the server.
+- **Field names match the Prisma model's, or the API's.** Another shape for a screen is mapped in `data/`, after parsing.
+- **A failed parse of an API response is an error,** not a warning: log it on the server and show the error state. Never fall back to the raw response.
+- **Every string has a maximum, and every list and number has limits,** the same as the database's or the API's. Messages tell the user what to do, in plain words.
+- Ids are UUID strings, never built in the browser. Date and time is an ISO 8601 string in UTC, formatted only when displayed; a date only is `YYYY-MM-DD`, never through `new Date()`. Money is a decimal string with a currency code, never a float. A status is one `z.enum([...])`, reused everywhere. `.nullable()` when the value can be `null`, `.optional()` when the key can be missing, not both by habit.
 
 ## 4. State
 
@@ -129,12 +146,12 @@ The full rules are in `06-security.md`. While writing code:
 - Write a `custom-` component only where shadcn has nothing that fits, and build it from shadcn parts.
 - One job per component. Past ~150 lines, or doing two things, it gets split: logic into a hook, UI into smaller components.
 - Props pass through at most two layers that don't use them. Beyond that, compose with `children`.
-- Components, hooks and helpers stay in their domain's folder until a second domain needs them.
+- Components, hooks and helpers stay in their domain's folder until another domain needs them: then the module's folder, or `components/custom/` and `lib/` when another module needs them.
 - List keys are stable ids, never the array index.
 
 ## 9. Imports
 
-- `@/` for global folders, relative paths inside the same domain. Use `import type` for types.
+- `@/` for global folders, relative paths inside the same module. Use `import type` for types.
 - Order: React/Next → third-party → `@/` → relative, with a blank line between groups.
 
 ## 10. Comments

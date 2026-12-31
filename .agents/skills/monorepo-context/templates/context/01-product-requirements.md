@@ -1,24 +1,31 @@
 # Product requirements
 
-What the product must do, precisely enough to build and check. The project, its roles,
-screens, scope and domains are in [00-project-overview.md](00-project-overview.md); how each
-side is built starts at [the API's architecture](../api/context/01-architecture.md) and
-[the web app's architecture](../web/context/01-architecture.md). Only what the project owner
-has stated is here: nothing is invented.
+What the project must do, precisely enough to build and check. The
+project, its roles and its main flow are in [00-project-overview.md](00-project-overview.md);
+how it is built and how it looks are listed there under Where to read next. Only what the project owner has
+stated is here: nothing is invented.
 
-## Functional requirements
-<!-- open: one row per requirement, grouped by domain — a stable id (FR-1, FR-2, never reused), the domain, the screen's route or "none", which role can do what, and how to tell it is done, including what the user sees when it is empty, rejected or fails -->
+## In scope
+<!-- open: what the first release delivers, as short bullets -->
 _To be defined._
 
-| Id | Domain | Screen | Requirement | Done when |
-|----|--------|--------|-------------|-----------|
+## Out of scope
+<!-- open: what this project will not do, so nobody builds it by accident -->
+_To be defined._
+
+## Functional requirements
+<!-- open: one row per requirement, grouped by module — a stable id (FR-1, FR-2, never reused), the module (a business area, snake_case, such as procurement), the domain (a smaller part of it, such as purchase_orders), what can be done, in plain words with no route or screen name, who may use it (Access: "Public" without sign-in, "All" for every signed-in user, or the roles from Users and roles, such as "Admin only" or "Admin, Staff"), and how to tell it is done, including what the user sees or gets back when it is empty, rejected, invalid or fails -->
+_To be defined._
+
+| Id | Module | Domain | Requirement | Access | Done when |
+|----|--------|--------|-------------|--------|-----------|
 
 ## Business rules
-<!-- open: limits, approvals, states and who moves them. The API enforces every one; the web app shows them -->
+<!-- open: rules that hold across a module or between modules — limits, approvals, states and who moves them. The backend enforces every one; the screens show them -->
 _To be defined._
 
 ## Non-functional requirements
-<!-- open: users, peak requests, records per year, devices, browsers, languages, response time, availability, how long data is kept — with numbers where known -->
+<!-- open: users, peak requests, records per year, devices (desktop, phone, tablet), browsers, languages, response time, availability, offline or slow-network needs, how long data is kept and what must be hard-deleted — with numbers where known -->
 _To be defined._
 
 ## Data
@@ -29,17 +36,13 @@ _To be defined._
 |--------|------------------------|------------|--------|------------|------------|
 
 ## Sign-in and accounts
-<!-- open: how an account is created (an administrator, an invitation, self-registration), who gives a role, how a forgotten password is reset, what onboarding asks for and who must finish it, or "None", and an outside identity provider or "None" -->
+<!-- open: who signs in and how (own form, SSO, an outside identity provider), how long a session lasts, and which app signs people in and issues the tokens (with its issuer, the API's audience and the public-keys URL per environment when another app does); how an account is created (an administrator, an invitation, self-registration), who gives a role, who the first administrator is, how a forgotten password is reset, and what onboarding asks for and who must finish it — or "None" for each -->
 _To be defined._
 
 ## Integrations and background work
-<!-- open: outside systems, what for and what happens when each is down; services that call us (webhooks); scheduled jobs, email, imports, reports; file uploads; live updates (which screen, after which change, who sees it); analytics — or "None" for each -->
+<!-- open: outside systems it calls, what for, and what happens when each is down; services that call it (webhooks, sign-in callbacks) and for what; scheduled jobs, email, imports, reports; file uploads (what, how large, who may see them); caching; live updates (which screen, after which change, who sees it); analytics — or "None" for each -->
 _To be defined._
 
 ## Constraints and decisions
-<!-- open: where each side runs and how many instances, their URLs per environment, and anything already fixed by the owner or their organisation -->
-_To be defined._
-
-## Look and feel
-<!-- open: where the look comes from (docs/ui-ux/, the owner, or the standard admin layout); themes and the default; the brand color and every extra meaning that needs its own color; the fonts; corners, shadows, page width; the art, or none -->
+<!-- open: where each part runs and how many instances, its URL per environment; where the data lives (the project's own PostgreSQL, the default, or an outside API with its base URL per environment, and what the user sees when it is down); and anything already fixed by the owner or their organisation, such as the ORM -->
 _To be defined._

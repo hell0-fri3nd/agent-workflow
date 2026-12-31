@@ -1,7 +1,7 @@
 # 02 — Architecture
 
 How the app is built: stack, folders, and how data moves. How code is written is in
-`03-coding-rules.md`, UI is in `04-design-system.md`, data shapes are in `05-schema.md`, and
+`03-coding-rules.md`, UI is in `04-design-system.md`, the database is in `05-schema.md`, and
 security is in `06-security.md`.
 
 ## 1. Architecture Setup
@@ -10,7 +10,7 @@ How the project is set up from an empty folder, and how it is run and checked da
 These steps are for a person. An agent writes the files and **does not run** the commands —
 see [AGENTS.md](../AGENTS.md).
 
-<!-- open: numbered steps with the exact commands — Node version and package manager, creating the app, adding shadcn/ui and its components, environment file, PostgreSQL and Prisma, migrations, running in development and production, the checks before a change is done -->
+<!-- open: numbered steps with the exact commands — Node version and package manager, creating the app, adding shadcn/ui and its components, the modular monolith (one route group per module and one folder per domain from Modules, with `data/<module>/index.ts`), environment file, PostgreSQL and Prisma, migrations, running in development and production, the checks before a change is done -->
 _To be defined._
 
 ## 2. Project-Specific Decisions
@@ -37,7 +37,14 @@ above with the reason, in the same change that introduces it.
 
 ## 4. Folder Structure
 
-One full-stack Next.js app, a **monolith**: screens, server code and database access live
+### Modules
+<!-- open: one row per module, from the Module and Domain columns of the functional requirements — its route group, such as (procurement) (in snake_case, its PostgreSQL schema); its domains, such as purchase-orders; and what it is responsible for -->
+_To be defined._
+
+| Module | Route group | Domains | Responsible for |
+|--------|-------------|---------|-----------------|
+
+One full-stack Next.js app, a **modular monolith**: screens, server code and database access live
 in one repository and deploy together. There is no separate backend and no API of our own.
 
 ```
@@ -64,17 +71,24 @@ in one repository and deploy together. There is no separate backend and no API o
 │       ├── onboarding/         # only when a requirement has onboarding
 │       └── (portal)/
 │           ├── layout.tsx      # the signed-in shell: sidebar, header
-│           └── <domain>/       # a real name (00 — Domains): procurement
-│               ├── _components/    # components only this domain uses — not a route
-│               ├── _lib/           # helpers only this domain uses — not a route
-│               └── purchase-orders/
+│           ├── dashboard/      # a screen that spans modules
+│           └── (<module>)/     # a module (Modules, above): (procurement) — not in the URL
+│               ├── _components/    # components two or more of its domains use — not a route
+│               ├── _lib/           # helpers two or more of its domains use — not a route
+│               └── <domain>/       # a domain, in the URL: purchase-orders → /purchase-orders
+│                   ├── _components/    # components only this domain uses — not a route
+│                   ├── _lib/           # helpers only this domain uses — not a route
 │                   ├── page.tsx    # Server Component: reads through data/, renders the domain's components
 │                   ├── loading.tsx # skeleton in the page's shape
-│                   └── error.tsx   # plain cause + an action
-├── actions/                    # Server Actions, <resource>.ts: writes from our own screens
+│                   ├── error.tsx   # plain cause + an action
+│                   └── [id]/
+├── actions/                    # Server Actions, <module>/<domain>.ts: writes from our own screens
 │
 │   # Server: the only code that reaches the database
-├── data/                       # data access layer, <resource>.ts: permission, business rules, queries
+├── data/                       # data access layer: permission, business rules, queries
+│   └── <module>/
+│       ├── index.ts            # the module's public surface: the only file another module imports
+│       └── <domain>.ts         # purchaseOrderData.list(), purchaseOrderData.get() ...
 ├── prisma/
 │   ├── contract.prisma         # the tables; contract.json and contract.d.ts are emitted from it
 │   └── db.ts                   # the one Prisma client, imported only by data/
@@ -83,9 +97,9 @@ in one repository and deploy together. There is no separate backend and no API o
 │   # Browser and shared
 ├── components/
 │   ├── ui/                     # shadcn primitives, as generated — never hand-edited
-│   └── custom/                 # custom- components used by two or more domains
+│   └── custom/                 # custom- components used by two or more modules
 ├── stores/                     # zustand stores: UI state only
-├── types/                      # zod schemas and the types inferred from them
+├── types/                      # zod schemas and the types inferred from them: <module>/<domain>.ts
 ├── lib/
 │   ├── env.ts                  # environment variables, parsed once
 │   ├── session.ts              # server only: getCurrentUser()
@@ -100,24 +114,28 @@ in one repository and deploy together. There is no separate backend and no API o
   queries are written once, in `data/`
 - Imports go one way: `app/` and `actions/` → `data/` → `prisma/`. `data/` never imports from
   `app/`, `actions/` or `components/`
-- When a `data/<resource>.ts` file holds more than one responsibility, it becomes a folder:
-  `data/<resource>/approval.ts`, with an `index.ts` that exports the same names
-- **Three route groups, no more:** `(auth)`, `(protected)` and `(portal)`. Ask me before adding
-  another. An app without sign-in has none: its domains sit directly in `app/`
-- **A domain is a real folder** in `(portal)/`, kebab-case. It is in the URL:
-  `/procurement/purchase-orders`. It never takes the name of a public page, `onboarding` or `api`
-- A screen that spans domains, such as `/dashboard`, sits directly in `(portal)/`
+- When a `data/<module>/<domain>.ts` file holds more than one responsibility, it becomes a folder:
+  `data/<module>/<domain>/approval.ts`, with an `index.ts` that exports the same names
+- **A modular monolith.** A module is a business area: it owns its tables (one PostgreSQL schema,
+  `05-schema.md`), and only its own `data/<module>/` writes them. A domain is a smaller part of a
+  module, with its own screens
+- **Route groups:** `(auth)`, `(protected)`, `(portal)`, and one group per module. Ask me before
+  adding another. An app without sign-in has neither `(auth)`, `(protected)` nor `(portal)`: its
+  module groups sit directly in `app/`
+- **A module is a route group** in `(portal)/`, kebab-case, not in the URL. **A domain is a folder**
+  in it, and only the domain is in the URL: `/purchase-orders`, never `/procurement/purchase-orders`.
+  A domain name is used once in the whole app — two route groups resolving to the same path fail
+  the build — and never takes the name of a public page, `onboarding`, `api` or `dashboard`
 - `proxy.ts` sends a visitor without a session to `/sign-in`, by the paths in `lib/routes.ts`,
   because a route group is not part of the URL. With onboarding, `(portal)/layout.tsx` sends a
   user who has not finished it to `/onboarding`. Both are navigation: `data/` still checks every call
-- `_components/` and `_lib/` start with `_`, so Next.js never treats them as routes
 - Pages hold no logic. A page reads through `data/`, then renders its domain's components
-- A component starts in its domain's `_components/`. When a second domain needs it, it moves
-  to `components/custom/` in the same change
-- Code inside a domain imports its own files by relative path, and global folders by `@/`.
-  A domain never imports another domain's files — shared code moves to a global folder
-- Two pages never serve the same URL: Next.js fails the build when two route groups
-  resolve to the same path
+- A component starts in its domain's `_components/`. When another domain in the same module needs
+  it, it moves to the module's `_components/`; when another module needs it, to
+  `components/custom/`, in the same change. `_lib/` moves the same way, to `lib/`
+- Code inside a module imports its own files by relative path, and global folders by `@/`.
+  A module never imports another module's files. It uses another module only through
+  `data/<module>/index.ts`; shared code moves to a global folder
 
 ## 5. Data Flow
 
@@ -131,7 +149,7 @@ Write   form ─▶ actions/ ────────────┘
 |---|---|---|
 | Read for a screen | Server Component → `data/` | Never `useEffect` + `fetch` for our own data |
 | Write from a screen | Server Action in `actions/` → `data/` | Then `revalidatePath` / `updateTag` |
-| Search, filter, page | The URL → Server Component | Change the search params and the page reads again |
+| Search, filter, page, tab | The URL → Server Component | Change the search params and the page reads again. Other state: `03-coding-rules.md` §4 |
 | Refresh by itself | `router.refresh()` on a timer | The Server Component reads again; no endpoint |
 | Query the database, or call an outside API | `data/` only | `import 'server-only'` at the top of every file. Nothing else imports `prisma/db.ts` |
 | Check who the user is | `data/` | Every read and write checks the user's permission itself; a page or layout check is not enough |
@@ -140,8 +158,6 @@ Write   form ─▶ actions/ ────────────┘
 | Validate input | `actions/` | The same zod schema the form uses, from `types/`, before calling `data/` |
 | Fail | `data/` | Throws an error from `lib/errors.ts` |
 | Report a failure | `actions/` | Returns `{ ok: true, data }` or `{ ok: false, error, fieldErrors? }`. Never throws to the client for an expected failure |
-| UI state | `stores/` | Open panels, selections, filters not in the URL. Never a copy of server data |
-| Shareable state | The URL | Filters, tabs and pages that a link should restore live in search params |
 
 **No API of our own.** There is no `app/api/` folder by default. A `route.ts` is added only
 when an outside service must call a URL: a webhook, a sign-in callback, a file download. It
@@ -156,7 +172,3 @@ else.
 - Only variables meant for the browser start with `NEXT_PUBLIC_`. A secret never does
 - Local values live in `.env`, because the Prisma commands read it and do not read `.env.local`.
   `.env*` is gitignored except `.env.example`, which lists every variable with no values
-
-## 7. Security
-
-Sessions, tokens, Server Actions, headers and secrets are in `06-security.md`.

@@ -10,7 +10,7 @@ Every name is lowercase `snake_case`, never quoted, at most 63 bytes.
 | Object | Pattern | Example |
 |--------|---------|---------|
 | Database | The product's name | `clinic` |
-| Schema | The domain's name | `auth`, `procurement` |
+| Schema | The module's name | `auth`, `procurement` |
 | Table | Plural noun | `purchase_orders` |
 | Junction table | Both tables, alphabetical | `roles_users` |
 | Primary key | `id`, UUID | `users.id` |
@@ -49,9 +49,9 @@ NAMING_CONVENTION = {
 
 A `CheckConstraint` is given the column as its name — `name="price"` — and becomes `ck_products_price`.
 
-## One schema per domain
+## One schema per module
 
-Tables are designed and grouped by domain. Each domain is one PostgreSQL schema with the domain's
+Tables are designed and grouped by module. Each module is one PostgreSQL schema with the module's
 name, the same as its folder in `app/`:
 
 ```
@@ -62,14 +62,15 @@ auth                    procurement             public
 ```
 
 - `auth` exists only when this database stores users. By default the BFF owns them
-- A table belongs to the one domain whose rules change it, and is always written `<domain>.<table>`.
+- A table belongs to the one module whose rules change it, and is always written `<module>.<table>`.
+  Only that module's code writes it
   `public` holds only `audit_events` and the migration tool's own table. There is no `common` or `shared` schema
 - A model names its schema last in `__table_args__`: `{"schema": "procurement"}`. A foreign key names
-  it too: `ForeignKey("auth.users.id")`. It may cross domains; code still goes through the other
-  domain's service
-- Alembic does not create schemas by itself. The revision with a domain's first table starts with
+  it too: `ForeignKey("auth.users.id")`. It may cross modules; code still goes through the other
+  module's service
+- Alembic does not create schemas by itself. The revision with a module's first table starts with
   `op.execute("CREATE SCHEMA IF NOT EXISTS procurement")` and grants the application role `USAGE`
-- `alembic/env.py` sets `include_schemas=True`, with an `include_name` that accepts our domains and
+- `alembic/env.py` sets `include_schemas=True`, with an `include_name` that accepts our modules and
   `None`, which is `public`
 
 ## Normalization
@@ -208,7 +209,7 @@ class AuditEvent(Base):
 | `source` | `web`, `api`, `job` |
 | `version` | The application's version, not a row version |
 
-- **It is in the `public` schema**, in every project, even when the domains have schemas of their own.
+- **It is in the `public` schema**, in every project, even when the modules have schemas of their own.
   The model names no schema, because `public` is PostgreSQL's default
 - **Append only.** The application role may insert and select, never update or delete. The
   grant is `op.execute` in the Alembic revision. The table inherits `Base`, not `AuditBase`
@@ -230,7 +231,7 @@ decisions in [02-architecture.md](02-architecture.md).
 ## Suggested tables
 
 The tables of this project are designed in `docs/erd/database-design.dbml`, at the root of the
-repository, grouped by domain. The `database-design` skill makes it, with the reasons beside it in
+repository, grouped by module. The `database-design` skill makes it, with the reasons beside it in
 `database-design.md`.
 
 - **It may not exist yet.** Until it does, the list below is the design. Its absence stops nothing
@@ -238,14 +239,14 @@ repository, grouped by domain. The `database-design` skill makes it, with the re
   names them. The rules in this file still apply to it; where the two disagree, ask me
 - A table changes there first, then in the model, then in a revision
 
-<!-- open: grouped by domain, one table per entity from docs/erd/database-design.dbml when it exists, otherwise from the product requirements — domain, name, purpose, key columns and relations; audit columns are implied -->
+<!-- open: grouped by module, one table per entity from docs/erd/database-design.dbml when it exists, otherwise from the product requirements — module, name, purpose, key columns and relations; audit columns are implied -->
 _To be defined._
 
-| Domain | Table | Purpose | Key columns | Relations |
+| Module | Table | Purpose | Key columns | Relations |
 |--------|-------|---------|-------------|-----------|
 
 ## Open for change
 
 The suggested tables are a starting point, not a contract. Change them through a revision, and
-update the DBML and this file in the same change. The naming, one schema per domain,
+update the DBML and this file in the same change. The naming, one schema per module,
 normalization, index and transaction rules, the audit columns, and `audit_events` are not open for change.

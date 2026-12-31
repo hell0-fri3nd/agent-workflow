@@ -11,31 +11,33 @@ Only the open sections change.
 
 | File — section | Derive from |
 |----------------|-------------|
+| `02-architecture.md` — Modules | Functional requirements (Module, Domain), In scope. One row per module; its route group is the module's name in kebab-case |
+| `04-design-system.md` — Screens | The domains in `02` — Modules, Functional requirements (Requirement, Access), Users and roles, Main flow. Routes are named here: `/<domain>/...`, never with the module |
 | `02-architecture.md` — Architecture Setup | The setup defaults below, changed by Constraints and decisions |
-| `02-architecture.md` — Project-Specific Decisions | Backend, sign-in and integrations, Constraints and decisions, Non-functional requirements. A table: concern, decision, reason |
+| `02-architecture.md` — Project-Specific Decisions | Sign-in and accounts, Integrations and background work, Constraints and decisions, Non-functional requirements. A table: concern, decision, reason |
 | `03-coding-rules.md` | Nothing. It has no open section; leave it as copied |
-| `04-design-system.md` — Themes, Project tokens, Shape and look, App layout, Project art | Look and feel, then `docs/ui-ux/` if it exists, then the standard admin layout below. States named in Business rules get a token only when Look and feel gives them a color |
+| `04-design-system.md` — Themes, Project tokens, Shape and look, App layout, Project art | Only those the interview left open: `docs/ui-ux/` if it exists, then the standard admin layout below. States named in Business rules get a token only when the developer or `docs/ui-ux/` gives them a color |
 | `04-design-system.md` — Fonts and type roles | The fonts from the same sources, in the same order; the classes from the type-role defaults below |
 | `04-design-system.md` — Component inventory | The component-list default below. Do not list components that do not exist yet |
 | `04-design-system.md` — Project UI/UX Rules | `docs/ui-ux/`, if it exists: each rule that adds to or replaces a fixed one, in one line, linked to its file. Otherwise: "None: standard admin layout" |
-| `05-schema.md` — Suggested Tables and Schemas | `docs/erd/database-design.dbml` when it exists; otherwise Data, Functional requirements, Business rules. Follow that file's naming, normalization and index rules; `audit_events` is implied, not listed; a field the sources do not name is not added. Group the rows by domain; each domain is a schema. |
-| `06-security.md` — Project-Specific Security | Users and roles, Visible to and Changed by (Data), Backend, sign-in and integrations. Follow the OWASP rules already in that file; do not repeat them |
+| `05-schema.md` — Suggested Tables | `docs/erd/database-design.dbml` when it exists; otherwise Data, Functional requirements, Business rules. Follow that file's naming, normalization and index rules; `audit_events` is implied, not listed; a field the sources do not name is not added. Group the rows by module; each module is a schema. |
+| `06-security.md` — Project-Specific Security | Users and roles, Visible to and Changed by (Data), Sign-in and accounts, Integrations and background work. Follow the OWASP rules already in that file; do not repeat them |
 
 ## Rules
 
 1. **Every line traces to a source.** End each decision, token, schema and security rule with what it comes from:
-   `(FR-3)`, `(Business rules)`, `(Look and feel)`, `(docs/ui-ux/<file>)`. A default is marked `(default)`. A line
+   `(FR-3)`, `(Business rules)`, `(developer)`, `(docs/ui-ux/<file>)`. A default is marked `(default)`. A line
    with no source is not written
-2. **Every screen has a home.** Each route in Screens belongs to one of the Domains, or is
-   public, a sign-in screen, onboarding, or a screen that spans domains, and each
-   functional requirement names a route in Screens. List any that do not in the report
+2. **Every screen has a home.** Each route in `04` — Screens belongs to a domain of a module in `02` — Modules, or is
+   public, a sign-in screen, onboarding, or a screen that spans modules, and each
+   functional requirement with a screen is done on one in Screens, reached by its Access. List any that do not in the report
 3. **A gap stays open.** When the sources do not settle a section, leave `_To be defined._`
    and report which requirement is missing. The look is never a gap: it
    falls back to the standard admin layout
 4. **Do not change `00` or `01`** to make a derivation work. A contradiction between them goes
    in the report
-5. **Three route groups only:** `(auth)`, `(protected)` and `(portal)`. When a screen does not fit
-   them, do not add a fourth: list it in the report as a question
+5. **Route groups are fixed:** `(auth)`, `(protected)`, `(portal)`, and one group per module in `02` — Modules. When a screen does not fit
+   them, do not add another: list it in the report as a question
 6. **Colors are tokens and their meaning.** The values go in `app/globals.css`, not in `04`
 
 ## The design system's source
@@ -87,10 +89,10 @@ Setup, for whatever Constraints and decisions does not settle:
 
 Prisma 8 needs Node 22.18 or newer on 22, 24.11 or newer on 24, or 26 and up.
 
-If Backend, sign-in and integrations says an API owns the data, leave out the PostgreSQL and
+If Constraints and decisions says an outside API owns the data, leave out the PostgreSQL and
 Prisma steps, and write under Project-Specific Decisions: the backend is that API; `data/`
 calls it instead of Prisma; there is no `prisma/`, `migrations/`, or `prisma.config.ts`; and
-`05-schema.md` §4 to §7 do not apply.
+`05-schema.md` does not apply.
 
 Type roles, using a display font only where the sources give it that job:
 

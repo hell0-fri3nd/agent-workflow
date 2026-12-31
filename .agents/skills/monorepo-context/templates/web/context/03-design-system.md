@@ -146,6 +146,7 @@ _To be defined._
 | Control height | 44 default (`min-h-11`), 36 compact (hit area still ≥ 24) |
 | Page gutters | `px-4 md:px-8` |
 | Motion | 160–240 ms, on transform / opacity / color only, with `motion-reduce:` respected |
+| Sliding | Anything that slides — a sheet, drawer, sidebar, collapsible, carousel, toast — always moves with a smooth transition or animation (`transition-transform duration-200 ease-out`, or the shadcn component's own animation). It never jumps into place |
 
 **Shape and look**
 <!-- open: corner radius, shadows and borders, page width (full or a max width), and the overall look — and anything that must not be mixed in -->
@@ -154,6 +155,13 @@ _To be defined._
 **App layout**
 <!-- open: the shell of each kind of screen — sign-in, the signed-in app (navigation, header, content), dashboard, list, detail, form — and how it changes on a phone -->
 _To be defined._
+
+**Screens**
+<!-- open: one row per screen, derived from the domains in Modules, the functional requirements (Requirement, Access), Users and roles, and the Main flow — its route, who reaches it ("public" when no sign-in is needed), and the single primary action on it. A domain's screen starts with the domain, never the module: /purchase-orders. Onboarding only when a requirement has it -->
+_To be defined._
+
+| Route | Who | Primary action |
+|-------|-----|----------------|
 
 ## 9. Icons: lucide-react
 
@@ -175,7 +183,7 @@ _To be defined._
 
 ## 11. Components
 
-- **Where they live:** a component starts in its domain's `_components/` folder. When a second domain needs it, move it to `components/custom/` (01 §4). shadcn primitives live in `components/ui/` and aren't hand-edited.
+- **Where they live:** a component starts in its domain's `_components/` folder. When another domain in the same module needs it, move it to the module's `_components/`; when another module needs it, to `components/custom/` (01 §4). shadcn primitives live in `components/ui/` and aren't hand-edited.
 - **Naming:** anything that isn't a shadcn primitive is `custom-<name>.tsx`, exporting `Custom<Name>`.
 - **Same thing, same component.** Before you write a new one, check whether one already does the job.
 

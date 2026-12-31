@@ -6,7 +6,7 @@ How the project is set up from an empty folder, and how it is run and checked da
 These steps are for a person. An agent writes the files and **does not run** the commands —
 see [AGENTS.md](../AGENTS.md).
 
-<!-- open: numbered steps with the exact commands — package manager and Python version, dependencies, the order to write core/, environment file, local database, migrations, running in development and production, the checks before a change is done -->
+<!-- open: numbered steps with the exact commands — Python version and Poetry, dependencies, the order to write core/, the modular monolith (one package per module and one per domain from Modules, each module's `__init__.py` and `api.py`, mounted in `main.py`), environment file, local database, migrations, running in development and production, the checks before a change is done -->
 _To be defined._
 
 ## Project-specific decisions
@@ -30,12 +30,12 @@ _To be defined._
 Another library may be added when the stack does not cover a need. Add it to the table
 above with the reason, in the same change that introduces it.
 
-## Style: a modular monolith, domain driven and layered
+## Style: a modular monolith, split by module and domain, layered
 
-One deployable application. Inside it, the code is split by **domain** — a bounded area of
-the business (`inventory`, `procurement`, `billing`). A domain holds one or more
-**resources** — the things its endpoints expose (`purchase_orders`, `suppliers`). Each
-resource is split into **layers**.
+One deployable application. Inside it, the code is split by **module** — a bounded area of
+the business (`inventory`, `procurement`, `billing`) that owns its own tables, in its own
+PostgreSQL schema. A module holds one or more **domains** — the smaller parts with their own
+endpoints (`purchase_orders`, `suppliers`). Each domain is split into **layers**.
 
 ```
 HTTP ─▶ router ─▶ service ─▶ model (SQLAlchemy) ─▶ PostgreSQL
@@ -49,20 +49,30 @@ HTTP ─▶ router ─▶ service ─▶ model (SQLAlchemy) ─▶ PostgreSQL
 |-------|------|------|-------|
 | Router | `router.py` | Declares endpoints, takes schemas and dependencies, calls one service method, returns a schema | Business logic, queries, session use |
 | Schemas | `schemas.py` | Pydantic classes for every request and response | Database access |
-| Service | `services.py` | Service classes: business rules, use cases and queries for this resource; owns the transaction | HTTP types (`Request`, `HTTPException`) |
-| Dependencies | `dependencies.py` | Dependency classes for `Depends`: the service, permission checks, filters, the current resource by id | Business rules |
-| Model | `models.py` | SQLAlchemy models for this resource | Logic beyond the mapping |
+| Service | `services.py` | Service classes: business rules, use cases and queries for this domain; owns the transaction | HTTP types (`Request`, `HTTPException`) |
+| Dependencies | `dependencies.py` | Dependency classes for `Depends`: the service, permission checks, filters, the current record by id | Business rules |
+| Model | `models.py` | SQLAlchemy models for this domain | Logic beyond the mapping |
 
 Rules:
 
 1. A layer calls only the layer below it. A router never touches the session or a model
-2. **A resource is used from outside only through its package `__init__.py`** — its public
-   surface, listed in `__all__`. Never import another resource's `models`, or reach into its
-   files. Another domain calls the resource's service, never its tables
-3. Services raise the exceptions in `core/exceptions.py`. They are mapped to HTTP errors
+2. **A module is used from outside only through its package `__init__.py`** — its public
+   surface, listed in `__all__`, re-exporting what its domains offer: services, schemas, `ROUTERS`.
+   Another module never imports a domain's files or `models`, and calls the service, never the
+   tables. Inside one module, a domain uses another domain only through that domain's `__init__.py`
+3. **A module owns its tables.** Only its own code writes them; a foreign key may cross modules —
+   see [05-schema.md](05-schema.md)
+4. Services raise the exceptions in `core/exceptions.py`. They are mapped to HTTP errors
    once, in `core/errors.py`, never in a service
-4. The session comes from a dependency; a service commits once per use case
-5. Shared needs — used by two or more domains — move to `core/`
+5. The session comes from a dependency; a service commits once per use case
+6. Shared needs — used by two or more modules — move to `core/`
+
+## Modules
+<!-- open: one row per module, derived from the Module and Domain columns of the functional requirements — its name (snake_case), which is also its folder in app/ and its PostgreSQL schema, its domains (plural, snake_case), and what it is responsible for -->
+_To be defined._
+
+| Module | Domains | Responsible for |
+|--------|---------|-----------------|
 
 ## Folder structure
 
@@ -75,10 +85,10 @@ Rules:
 ├── poetry.lock
 ├── alembic.ini
 ├── alembic/
-│   ├── env.py                   # imports every resource's models, include_schemas=True
+│   ├── env.py                   # imports every domain's models, include_schemas=True
 │   └── versions/
 ├── app/
-│   ├── main.py                  # create_app(): mounts every domain's ROUTERS under /api/v1
+│   ├── main.py                  # create_app(): mounts every module's ROUTERS under /api/v1
 │   ├── core/
 │   │   ├── config.py            # Settings (pydantic-settings), read once
 │   │   ├── database.py          # engine, get_session, SessionDep
@@ -88,10 +98,10 @@ Rules:
 │   │   ├── audit.py             # the one writer of audit_events
 │   │   ├── pagination.py        # Page[T], PageParams
 │   │   └── models.py            # Base with the naming convention; AuditBase: the audit columns; AuditEvent
-│   └── <domain>/                # a real name: inventory, procurement, billing
-│       ├── __init__.py          # from .api import ROUTERS
-│       ├── api.py               # ROUTERS = [<resource>_router, ...]
-│       └── <resource>/          # purchase_orders, suppliers
+│   └── <module>/                # a real name: inventory, procurement, billing
+│       ├── __init__.py          # from .api import ROUTERS; the module's public surface (__all__)
+│       ├── api.py               # ROUTERS = [<domain>_router, ...]
+│       └── <domain>/            # purchase_orders, suppliers
 │           ├── __init__.py      # public surface: router, services, schemas, dependencies (__all__)
 │           ├── router.py        # endpoints
 │           ├── schemas.py       # Pydantic classes
@@ -99,58 +109,18 @@ Rules:
 │           ├── dependencies.py  # dependency classes
 │           └── models.py        # SQLAlchemy models
 └── tests/
-    ├── unit/<domain>/<resource>/
-    └── integration/<domain>/<resource>/
+    ├── unit/<module>/<domain>/
+    └── integration/<module>/<domain>/
 ```
 
-A domain sits directly in `app/`, named after the business area its resources belong to. There
-is no `domains/` folder, and `core` is never a domain name.
+A module sits directly in `app/`, named after the business area its domains belong to. There
+is no `modules/` or `domains/` folder, and `core` is never a module name.
 
-Naming: domains and resources are `snake_case` folders, resources plural. A resource's router declares
+Naming: modules and domains are `snake_case` folders, domains plural. A domain's router declares
 its own path in kebab-case — `APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])`
 — and `main.py` mounts it under `/api/v1`.
 
-Adding a domain or a resource is described in [04-api-design.md](04-api-design.md).
-
-## When a file outgrows one responsibility
-
-A layer file starts as one module. It becomes a **package with one module per
-responsibility** as soon as any of these is true:
-
-1. It holds **more than one class** — two service classes, two dependency classes
-2. Its functions or methods serve **more than one responsibility** — submitting an order
-   and approving it are two, even inside one class
-3. It passes **100 lines** — about 1,000 tokens, so an agent can read one responsibility
-   whole and cheaply. Aim well under it; 100 is the maximum, not the target
-
-One responsibility is one business rule or use-case group a person would name on its own:
-`submission`, `approval`, `cancellation`, `receiving`. Not a technical grouping like `helpers` or `utils`.
-
-```
-purchase_orders/
-├── __init__.py
-├── router.py
-├── schemas.py
-├── models.py
-├── dependencies.py
-└── services/
-    ├── __init__.py          # from .submission import SubmissionService; from .approval import ApprovalService; __all__
-    ├── submission.py        # SubmissionService: draft, submit, withdraw
-    └── approval.py          # ApprovalService: approve, reject
-```
-
-Rules:
-
-- One responsibility per module, named after it in `snake_case`: `services/submission.py`,
-  `services/approval.py`. One class per module, named after it: `SubmissionService`, `ApprovalService`
-- The package `__init__.py` re-exports every public class and lists it in `__all__`, so
-  callers keep importing `from .services import ApprovalService` — splitting never changes an import
-- Modules in one package do not import each other's internals. Shared logic between them
-  moves to a `_shared.py` module in that package, or to `core/` when another resource needs it
-- The same rule applies to `schemas.py` → `schemas/`, `dependencies.py` → `dependencies/`,
-  `router.py` → `routers/` and `models.py` → `models/`
-- When the responsibilities are really separate resources — own endpoints, own tables —
-  make a new resource instead of a package
+Adding a module or a domain is described in [04-api-design.md](04-api-design.md).
 
 ## Configuration
 

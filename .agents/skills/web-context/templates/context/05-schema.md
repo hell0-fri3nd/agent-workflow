@@ -1,66 +1,21 @@
 # 05 — Schema
 
-The shape of every piece of data the app reads, sends or validates. Schemas are zod, they
-live in `types/`, and every type is inferred from one. The tables are PostgreSQL, through Prisma (§4 to §7). Where they are used is in
+The PostgreSQL database, through Prisma: naming, modules as schemas, normalization, indexes,
+Prisma, `audit_events` and the suggested tables. Where it is read and written is in
 `02-architecture.md` §5.
 
-## 1. Files and Naming
+This file does not apply when Project-Specific Decisions in `02-architecture.md` says the
+backend is an API: the API owns the tables.
 
-One file per resource: `types/<resource>.ts`, kebab-case.
+## 1. Database Naming: PostgreSQL
 
-| Schema | Name | Used by |
-|---|---|---|
-| What a screen receives | `noteSchema` → `Note` | `data/`: the shape it returns, and the parser for an API's response |
-| Input to create | `createNoteSchema` → `CreateNote` | the form and its Server Action |
-| Input to change | `updateNoteSchema` → `UpdateNote` | the form and its Server Action |
-| Filters in the URL | `noteFiltersSchema` → `NoteFilters` | the page, to parse `searchParams` |
-
-```ts
-export const createNoteSchema = z.object({
-  title: z.string().trim().min(1, 'Enter a title').max(200, 'Use 200 characters or fewer'),
-  status: noteStatusSchema,
-});
-
-export type CreateNote = z.infer<typeof createNoteSchema>;
-```
-
-## 2. Rules
-
-1. **Never write a type by hand** for data that crosses a boundary. Infer it with `z.infer`
-2. **Separate schemas for reading and writing.** An input schema never holds a server-owned
-   field: `id`, audit fields, owner, role, or a status only the backend may set
-3. **One schema per input, used twice:** by the form in the browser and again by the action on
-   the server
-4. **Field names match the Prisma model's, or the API's.** If a screen needs another shape, map it in `data/`,
-   after parsing
-5. **A failed parse of an API response is an error,** not a warning. Log it on the server
-   and show the error state. Never fall back to the raw response
-6. **Every string has a maximum, and every list and number has limits,** the same as the
-   database's or the API's
-7. **Messages are written for the user:** what to do, in plain words
-
-## 3. Field Types
-
-| Data | Schema | Note |
-|---|---|---|
-| Id | UUID string | Never shown as a label, never built in the browser |
-| Date and time | ISO 8601 string, UTC | Formatted for the user's timezone in `lib/`, only when displayed |
-| Date only | `YYYY-MM-DD` string | Never through `new Date()`, which can shift the day |
-| Money | Decimal string with a currency code | Never added or rounded as a floating-point number. Totals are computed in the database or by the API |
-| Status, kind | `z.enum([...])` | One schema per set of values, reused everywhere |
-| Optional | `.nullable()` when the value can be `null`, `.optional()` when the key can be missing | Not both by habit |
-| List | One page shape around the item schema | Items, plus what the pager needs |
-
-## 4. Database Naming: PostgreSQL
-
-§4 to §7 do not apply when Project-Specific Decisions in `02-architecture.md` says the
-backend is an API: the API owns the tables. Every name is lowercase `snake_case`, never quoted,
+Every name is lowercase `snake_case`, never quoted,
 at most 63 bytes.
 
 | Object | Pattern | Example |
 |---|---|---|
 | Database | The product's name | `clinic` |
-| Schema | The domain's name, in `snake_case` | `auth`, `procurement` |
+| Schema | The module's name, in `snake_case` | `auth`, `procurement` |
 | Table | Plural noun | `users`, `order_items` |
 | Junction table | Both tables, alphabetical | `roles_users` |
 | Primary key | `id`, UUID | `users.id` |
@@ -78,9 +33,9 @@ at most 63 bytes.
 | Function | `fn_<action>` | `fn_calculate_tax` |
 | Trigger | `tr_<table>_<timing>_<event>` | `tr_orders_after_insert` |
 
-### One schema per domain
+### One schema per module
 
-Tables are designed and grouped by domain. Each domain is one PostgreSQL schema with the domain's
+Tables are designed and grouped by module. Each module is one PostgreSQL schema with the module's
 name:
 
 ```
@@ -90,14 +45,15 @@ auth                    procurement             public
 └── roles_users
 ```
 
-- A table belongs to the one domain whose rules change it, and is always written `<domain>.<table>`.
+- A table belongs to the one module whose rules change it, and is always written `<module>.<table>`.
+  Only that module's `data/` writes it; a relation may point to another module's table
   `public` holds only `audit_events` and the migration tool's own table. There is no `common` or `shared` schema
 - `auth` exists only when this database stores users
-- In the contract a domain is a `namespace` block, and a relation to another domain names it:
+- In the contract a module is a `namespace` block, and a relation to another module names it:
   `procurement.Supplier`. Prisma creates the schema in the migration
 - Queries name it too: `db.orm.procurement.Supplier`, `db.sql.auth.users`, `db.orm.public.AuditEvent`
 
-## 5. Normalization
+## 2. Normalization
 
 **Third normal form by default:**
 
@@ -118,7 +74,7 @@ auth                    procurement             public
 A snapshot is not denormalization: the price on an order line or the address on an invoice
 is a fact about that moment. Store it.
 
-## 6. Indexes
+## 3. Indexes
 
 1. Every foreign key has an index, unless it is already the first column of another one
 2. Other indexes answer a real query: a filter, join or sort a screen uses
@@ -131,7 +87,7 @@ is a fact about that moment. Store it.
 9. Every index slows writes. Prove a new one with `explain (analyze, buffers)`, and drop unused ones
 10. On a large live table, build it with `create index concurrently`
 
-## 7. Prisma 8
+## 4. Prisma 8
 
 The tables are in `prisma/contract.prisma`.
 
@@ -166,11 +122,11 @@ namespace billing {
 
 - Every model has its own `id`, so its key can be named, and includes `+Audit`, except `AuditEvent`. `createdBy` and
   `updatedBy` come from the session, never from the input
-- Models are singular PascalCase and fields camelCase. `@@map` and `@map` give the database name (§4)
+- Models are singular PascalCase and fields camelCase. `@@map` and `@map` give the database name (§1)
 - Keys, unique constraints and plain indexes are named with `map:`. A check, and an index with
   `where:` or `expression:`, uses `name:`; Prisma adds a short hash to the end
 - Views, functions and triggers are SQL in a reviewed migration, never made by hand in the database
-- A status is an `enum` with lowercase values, the same values as its zod schema
+- A status is an `enum` with lowercase values
 - Reads leave out deleted rows: `.where((row) => row.deletedAt.isNull())`. Deleting sets
   `deletedAt` and `deletedBy`
 - An update filters on `id` **and** `version` and adds one to `version`. No row back means
@@ -265,7 +221,7 @@ model AuditEvent {
 | `source` | `web`, `api`, `job` |
 | `version` | The app's version, not a row version |
 
-- **It is in the `public` schema**, in every project, even when the domains have schemas of their own,
+- **It is in the `public` schema**, in every project, even when the modules have schemas of their own,
   so the model stays outside every `namespace` block
 - **Append only.** The app's database role may insert and select, never update or delete. The
   grant is `rawSql` in the migration
@@ -277,23 +233,22 @@ model AuditEvent {
 - Never a password, token, key or full card number. A secret field in `changes` is recorded as
   changed, without its values
 
-## 8. Suggested Tables and Schemas
+## 5. Suggested Tables
 
 The tables of this project are designed in `docs/erd/database-design.dbml`, at the root of the
-repository, grouped by domain. The `database-design` skill makes it, with the reasons beside it in
+repository, grouped by module. The `database-design` skill makes it, with the reasons beside it in
 `database-design.md`.
 
 - **It may not exist yet.** Until it does, the list below is the design. Its absence stops nothing
 - **Once it exists, it decides** the project's tables, columns and relations, and the list below only
   names them. The rules in this file still apply to it; where the two disagree, ask me
 - A table changes there first, then in the contract, then in a migration
-- When a separate API owns the data, there is no DBML here: only the zod schemas are listed
 
-<!-- open: grouped by domain, one row per resource, from docs/erd/database-design.dbml when it exists, otherwise from the product requirements — its domain, name (the Prisma model and the zod schemas share it), its key fields with their limits, which of read / create / update / filters it needs, and its relations -->
+<!-- open: grouped by module, one row per resource, from docs/erd/database-design.dbml when it exists, otherwise from the product requirements — its module, the Prisma model's name, its key fields with their limits, and its relations -->
 _To be defined._
 
-| Domain | Resource | Key fields | Schemas | Relations |
-|---|---|---|---|---|
+| Module | Model | Key fields | Relations |
+|---|---|---|---|
 
-The suggested tables and schemas are a starting point. When one changes, update the DBML and
-this table in the same change. The naming, one schema per domain, normalization, index and transaction rules, field types and `audit_events` above are not open for change.
+The suggested tables are a starting point. When one changes, update the DBML and
+this table in the same change. The naming, one schema per module, normalization, index and transaction rules and `audit_events` above are not open for change.

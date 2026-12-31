@@ -82,33 +82,35 @@ GET /api/v1/purchase-orders?page=1&size=20&sort=-created_at&status=open
 6. Sends `X-Request-ID`, a UUID, on every response
 7. Is documented in OpenAPI with a summary and its error responses
 
-## Adding a domain or a resource
+## Adding a module or a domain
 
-A new domain:
+A new module:
 
-1. Create `app/<domain>/` with `__init__.py` (`from .api import ROUTERS`) and
-   `api.py` (`ROUTERS = [...]`)
-2. Name it in `snake_case` after its business area: `procurement` is a domain, `purchase_orders` a
-   resource. Never `core`
+1. Create `app/<module>/` with `__init__.py` (`from .api import ROUTERS`, and the public surface
+   in `__all__`) and `api.py` (`ROUTERS = [...]`)
+2. Name it in `snake_case` after its business area: `procurement` is a module, `purchase_orders` a
+   domain. Never `core`
 3. Mount its `ROUTERS` in `app/main.py` under `/api/v1`
-4. Add it to [00-project-overview.md](00-project-overview.md) — Domains
+4. Add it to [02-architecture.md](02-architecture.md) — Modules
 
-A new resource inside a domain:
+A new domain inside a module:
 
-1. Create `app/<domain>/<resource>/` with `__init__.py`, `router.py`, `schemas.py`,
+1. Create `app/<module>/<domain>/` with `__init__.py`, `router.py`, `schemas.py`,
    `services.py`, `dependencies.py`, `models.py` — see [02-architecture.md](02-architecture.md)
-2. The router declares its own path, the kebab-case form of the resource:
+2. The router declares its own path, the kebab-case form of the domain:
    `APIRouter(prefix="/purchase-orders", tags=["purchase-orders"])` →
    `/api/v1/purchase-orders`
-3. Add the router to the domain's `ROUTERS` in `api.py`
-4. `__init__.py` exports the router, service, schemas and dependencies in `__all__` — not the models
-5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__` and the domain's schema; names follow
+3. Add the router to the module's `ROUTERS` in `api.py`, and to the domain list in
+   [02-architecture.md](02-architecture.md) — Modules
+4. `__init__.py` exports the router, service, schemas and dependencies in `__all__` — not the models.
+   The module's `__init__.py` re-exports what other modules may use
+5. Tables inherit `AuditBase` from `core/models.py` and set `__tablename__` and the module's schema; names follow
    [05-schema.md](05-schema.md). Import the models in `alembic/env.py`
 6. Raise the exceptions in `core/exceptions.py`; add a mapping in `core/errors.py` only for a new kind
 7. Write the Alembic revision for its tables. Do not run it — see [AGENTS.md](../AGENTS.md)
 
 ## Endpoints
-<!-- open: per domain — method, path, what it does, who may call it -->
+<!-- open: per module, then per domain — method, path, what it does, who may call it -->
 _To be defined._
 
 | Method | Path | Does | Allowed roles |

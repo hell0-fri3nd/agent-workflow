@@ -39,18 +39,18 @@ Read by what the task touches — the named documents, not all of them, every ti
 |-------|------------|------|
 | Anything, first time in this repo | [context/00-project-overview.md](context/00-project-overview.md) | [context/01-product-requirements.md](context/01-product-requirements.md), then [context/02-architecture.md](context/02-architecture.md) |
 | A new feature | [Before building a new feature](#before-building-a-new-feature) | [context/02-architecture.md](context/02-architecture.md) |
-| A page, route, layout or domain | [context/02-architecture.md](context/02-architecture.md) | [context/04-design-system.md](context/04-design-system.md) |
+| A page, route, layout, module or domain | [context/02-architecture.md](context/02-architecture.md) | [context/04-design-system.md](context/04-design-system.md) |
 | Reading or writing data | [context/02-architecture.md](context/02-architecture.md) — Data flow | [context/05-schema.md](context/05-schema.md) |
-| A table, a migration, a zod schema, a form's validation | [context/05-schema.md](context/05-schema.md) | `docs/erd/database-design.dbml`, when it exists: the project's tables |
-| Any TypeScript or TSX | [context/03-coding-rules.md](context/03-coding-rules.md) | |
+| A table or a migration | [context/05-schema.md](context/05-schema.md) | `docs/erd/database-design.dbml`, when it exists: the project's tables |
+| Any TypeScript or TSX, a zod schema, a form's validation | [context/03-coding-rules.md](context/03-coding-rules.md) | |
 | A screen, a component, copy, color or type | [context/04-design-system.md](context/04-design-system.md) | [context/03-coding-rules.md](context/03-coding-rules.md) |
 | Sign-in, sessions, secrets, user input, a Server Action, a webhook | [context/06-security.md](context/06-security.md) | |
 | Something the context does not answer | [When the context does not answer](#when-the-context-does-not-answer) | |
 
 ## Before building a new feature
 
-1. Read [context/00-project-overview.md](context/00-project-overview.md) — Project, In scope,
-   Out of scope — then [context/01-product-requirements.md](context/01-product-requirements.md)
+1. Read [context/00-project-overview.md](context/00-project-overview.md) — Project — then
+   [context/01-product-requirements.md](context/01-product-requirements.md) — In scope, Out of scope
 2. Decide where the feature stands:
    - **Fits In scope**: build it
    - **Listed in Out of scope**: stop, say so, and ask me

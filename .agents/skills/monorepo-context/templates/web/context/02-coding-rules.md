@@ -39,7 +39,7 @@ export default CustomStatCard;
 | Hook | `use<Name>` | `useNow` |
 | Event handler | `handle<Event>`; as a prop, `on<Event>` | `handleSelect`, `onSelect` |
 | Server Action | camelCase verb | `createNote` |
-| DAL object | `<resource>Data` with verb keys | `noteData.list(filters)` |
+| DAL object | `<domain>Data` with verb keys | `noteData.list(filters)` |
 | zod schema and its type | `<name>Schema` → PascalCase | `noteSchema` → `Note` |
 | zustand hook | `use<Name>Store` | `useUiStore` |
 | Constant | UPPER_SNAKE_CASE | `MAX_UPLOAD_MB` |
@@ -129,12 +129,12 @@ The full rules are in `01-architecture.md` §6 and `04-security.md`. While writi
 - Write a `custom-` component only where shadcn has nothing that fits, and build it from shadcn parts.
 - One job per component. Past ~150 lines, or doing two things, it gets split: logic into a hook, UI into smaller components.
 - Props pass through at most two layers that don't use them. Beyond that, compose with `children`.
-- Components, hooks and helpers stay in their domain's folder until a second domain needs them.
+- Components, hooks and helpers stay in their domain's folder until another domain needs them: then the module's folder, then a global one once another module does.
 - List keys are stable ids, never the array index.
 
 ## 9. Imports
 
-- `@/` for global folders, relative paths inside the same domain. Use `import type` for types.
+- `@/` for global folders, relative paths inside the same module. Use `import type` for types.
 - Order: React/Next → third-party → `@/` → relative, with a blank line between groups.
 
 ## 10. Comments

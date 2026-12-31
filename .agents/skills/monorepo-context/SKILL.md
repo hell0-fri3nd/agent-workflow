@@ -22,11 +22,11 @@ The fixed rules come from templates **exactly as written**. Never retype one: th
 AGENTS.md                         # workflow rules for both sides + which context to read
 CLAUDE.md                         # @AGENTS.md
 context/
-  00-project-overview.md          # project, roles, main flow, screens, scope, domains
-  01-product-requirements.md      # requirements, rules, data, sign-in, integrations, constraints, look
+  00-project-overview.md          # project, roles, main flow
+  01-product-requirements.md      # scope, requirements, rules, data, sign-in, integrations, constraints
 api/
   context/
-    01-architecture.md            # stack, layers, folders, configuration, authentication
+    01-architecture.md            # stack, layers, modules, folders, configuration, authentication
     02-coding-rules.md            # Python, Pydantic, errors, async
     03-api-design.md              # resources, errors, lists, sign-in endpoints, live updates, endpoints
     04-schema.md                  # PostgreSQL standards, audit_events, identity tables, suggested tables
@@ -35,7 +35,7 @@ web/
   context/
     01-architecture.md            # stack, folders, data flow, cookies and refresh, live updates
     02-coding-rules.md            # TypeScript, state, effects, the Next.js way, no comments
-    03-design-system.md           # tokens, type, layout, states, accessibility, copy
+    03-design-system.md           # tokens, type, layout, screens, states, accessibility, copy
     04-security.md                # OWASP Top 10, cookies, CSRF, headers, secrets
 ```
 
@@ -43,7 +43,7 @@ There is one `AGENTS.md` and one `CLAUDE.md`, at the root. `api/` and `web/` hol
 
 **Sign-in is fixed.** The API owns users and issues a 15-minute access token and a 7-day refresh token. The web app keeps both in `HttpOnly` cookies and refreshes them in `proxy.ts`. The browser never sees a token and never calls the API.
 
-**Folders are fixed.** A domain has a real name and sits directly in `api/app/<domain>/`, never under a `domains/` folder. In `web/app/` there are three route groups, `(auth)`, `(protected)` and `(portal)` inside it, and each domain is a plain folder in `(portal)/`. Public pages sit directly in `app/`. Ask the developer before adding another route group.
+**Folders are fixed: a modular monolith.** A module is a business area with a real name, such as `procurement`; it owns one PostgreSQL schema. A domain is a part of a module, such as `purchase_orders`. In `api/` a module is `app/<module>/` and a domain is `app/<module>/<domain>/`, never under a `modules/` or `domains/` folder. In `web/app/` the route groups are `(auth)`, `(protected)`, `(portal)` inside it, and one `(<module>)` group per module inside `(portal)/`; each domain is a plain folder in its module's group, and is in the URL. Public pages sit directly in `app/`. Ask the developer before adding another route group.
 
 **Live updates are SSE.** FastAPI streams, one Next.js route relays, and the screen reads again. They are built only for screens whose requirements need them.
 
@@ -91,12 +91,12 @@ Pass one `--overwrite` per file the developer chose to overwrite, none otherwise
 
 ## Step 5 — Interview (interview mode only)
 
-Read [interview.md](interview.md) now, and follow it. It fills every open section of `context/00-project-overview.md` and `context/01-product-requirements.md`, and nothing else.
+Read [interview.md](interview.md) now, and follow it. It fills every open section of `context/00-project-overview.md` and `context/01-product-requirements.md`, and, with what the developer says about the look, the Themes, Project tokens, Fonts and type roles, Shape and look and Project art sections of `web/context/03-design-system.md`. Nothing else.
 
 - **Open with one general question**, then probe with **no question limit** until every checklist item is satisfied
 - **One question per message**, with a progress line above it
 - If the developer gave a brief, read it all first instead of the opening question, and probe only its gaps
-- Write the two files only after the developer confirms the playback
+- Write the files only after the developer confirms the playback
 
 **Write.** These rules hold here and in Step 6. For each open section in the files you wrote or overwrote in Step 4 — never in a skipped file:
 
@@ -111,12 +111,12 @@ Read [derive.md](derive.md) and follow it, with no further questions:
 
 | File | Sections |
 |------|----------|
-| `api/context/01-architecture.md` | Architecture setup, Project-specific decisions |
+| `api/context/01-architecture.md` | Modules, Architecture setup, Project-specific decisions |
 | `api/context/04-schema.md` | Suggested tables |
 | `api/context/03-api-design.md` | Endpoints |
 | `api/context/05-security.md` | Project-specific security |
 | `web/context/01-architecture.md` | Architecture Setup, Project-Specific Decisions |
-| `web/context/03-design-system.md` | Every open section |
+| `web/context/03-design-system.md` | Every open section the interview left open |
 | `web/context/04-security.md` | Project-Specific Security |
 
 Both `02-coding-rules.md` files have no open section and stay as written.
@@ -144,11 +144,11 @@ Skipped:     none
 Budget:      all within budget
 
 Derived from the overview and requirements — please review:
-  api/context/01-architecture.md — 3 decisions, setup steps (defaults: Poetry, SQLAlchemy)
+  api/context/01-architecture.md — 4 modules, 3 decisions, setup steps (defaults: Poetry, SQLAlchemy)
   api/context/04-schema.md — 6 tables, next to the identity tables
   api/context/03-api-design.md — 14 endpoints, covering FR-1 to FR-11
   web/context/01-architecture.md — 2 decisions, setup steps (defaults: Node LTS, npm)
-  web/context/03-design-system.md — standard admin layout (default)
+  web/context/03-design-system.md — 9 screens, standard admin layout (default)
   web/context/04-security.md — 2 rules
 Not covered: FR-12 — no endpoint or screen follows from it
 
@@ -167,7 +167,7 @@ List every `_To be defined._` that remains: `grep -rn "_To be defined._" AGENTS.
 | Adding an `AGENTS.md` or `CLAUDE.md` inside `api/` or `web/` | One of each, at the root, covers both sides |
 | Copying the overview or requirements into `api/` or `web/` | They live once, in the root `context/` |
 | Giving the web app a database, or the browser a token | Sign-in and data flow are fixed; see the two `01-architecture.md` files |
-| Creating `app/domains/`, or a route group per domain | `api/app/<domain>/`, and a plain folder in `(portal)/` |
+| Creating `app/modules/` or `app/domains/`, or a route group per domain | `api/app/<module>/<domain>/`, and `(portal)/(<module>)/<domain>/` in `web/` |
 | Adding a screen with no endpoint behind it, or the reverse | Step 6 checks each requirement on both sides |
 | Asking about endpoints, tables, folders or setup commands | Derive them |
 | Deriving a line that traces to no requirement | Every derived line names its source; otherwise leave it out |

@@ -9,15 +9,17 @@ no new questions here.
 
 | File — section | Derive from |
 |----------------|-------------|
+| `api/` `01` — Modules | The Module and Domain columns of Functional requirements, and In scope. Written first: every later section uses these names |
 | `api/` `01` — Architecture setup | The API defaults below, changed by Constraints and decisions |
 | `api/` `01` — Project-specific decisions | Integrations and background work, Constraints and decisions, Non-functional requirements, Sign-in and accounts. A table: concern, decision, reason |
-| `api/` `04` — Suggested tables | `docs/erd/database-design.dbml` when it exists; otherwise Data, Business rules, Domains. `audit_events`, the identity tables and the audit columns are implied, not listed. Extra columns on `users` are. Group the rows by domain; each domain is a schema. |
+| `api/` `04` — Suggested tables | `docs/erd/database-design.dbml` when it exists; otherwise Data, Business rules, and `api/` `01` — Modules. `audit_events`, the identity tables and the audit columns are implied, not listed. Extra columns on `users` are. Group the rows by module; each module is a schema. |
 | `api/` `03` — Endpoints | Functional requirements, Users and roles, and the tables just written. The four authentication endpoints are fixed, not listed. Account creation, roles and password reset are listed, from Sign-in and accounts |
 | `api/` `05` — Project-specific security | Users and roles, Visible to and Changed by (Data), retention, regulated data, integrations |
 | `web/` `01` — Architecture Setup | The web defaults below, changed by Constraints and decisions |
 | `web/` `01` — Project-Specific Decisions | Constraints and decisions, Integrations and background work, Non-functional requirements. A table: concern, decision, reason |
 | `web/` `04` — Project-Specific Security | Visible to and personal or regulated (Data), Sign-in and accounts, Integrations and background work |
-| `web/` `03` — every open section | Look and feel, then `docs/ui-ux/` if it exists, then the standard admin layout. Follow The design system's source, below |
+| `web/` `03` — Screens | The domains in `api/` `01` — Modules, Functional requirements (Requirement, Access), Users and roles, and Main flow. Routes are named here: `/<domain>/...`, never with the module |
+| `web/` `03` — every other open section | Only those the interview left open: `docs/ui-ux/` if it exists, then the standard admin layout. Follow The design system's source, below |
 
 ## Which side a requirement belongs to
 
@@ -37,11 +39,13 @@ no new questions here.
    `(Business rules)`, `(Data)`, `(docs/ui-ux/<file>)`. A default is marked `(default)`. A line
    with no source is not written
 2. **Both sides meet.** Each functional requirement has an endpoint or a background job. Each one
-   that names a screen names a route in Screens. Each screen's data has an endpoint that returns
+   a person does on a screen is done on one in `web/` `03` — Screens, reached by its Access. Each screen's data has an endpoint that returns
    it, and its primary action has an endpoint that performs it. List anything unmatched in the report
 3. **The same names on both sides.** An entity has one name: the table and path in `api/`, the
-   schema and `data/` file in `web/`. A domain is `app/<domain>/` in `api/` and
-   `app/(protected)/(portal)/<domain>/` in `web/`. Every domain and role exists in the overview
+   schema and `data/` file in `web/`. A module is `app/<module>/` in `api/` and
+   `app/(protected)/(portal)/(<module>)/` in `web/`. A domain is `app/<module>/<domain>/` in `api/`
+   and `(<module>)/<domain>/` in `web/`. Every module and domain exists in `api/` `01` — Modules,
+   and every role in Users and roles
 4. **A gap stays open.** When the sources do not settle a section, leave `_To be defined._` and
    report which requirement is missing. When a section needs nothing beyond the fixed rules,
    write "None beyond the fixed rules above."
@@ -106,8 +110,8 @@ this under Project-specific decisions, which overrides it:
 
 This app has no database: no PostgreSQL or Prisma step here.
 
-Only three route groups exist: `(auth)`, `(protected)` and `(portal)`. When a screen does not fit
-them, do not add a fourth: list it in the report as a question.
+Route groups are fixed: `(auth)`, `(protected)`, `(portal)`, and one group per module in `api/` `01` — Modules.
+When a screen does not fit them, do not add another: list it in the report as a question.
 
 ## The design system's source
 
