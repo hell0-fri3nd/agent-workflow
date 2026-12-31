@@ -67,9 +67,9 @@ If nobody can answer, do not stop and do not settle it silently: write the draft
 
 **Modules**
 
-1. Take the modules, with their names, from the architecture file's Modules section (`context/02-architecture.md`, or `api/context/01-architecture.md` in a monorepo). When that section is still open, take them from the Module and Domain columns of the functional requirements. Each module becomes one PostgreSQL schema. `public` holds only `audit_events`
+1. Take the modules, with their names, from the architecture file's Modules section (`context/02-architecture.md`, or `api/context/01-architecture.md` in a monorepo). When that section is still open, take them from the Module and Domain columns of the functional requirements. Each module becomes one PostgreSQL schema. `public` holds no table
 2. User accounts go in the module the context names for them (`auth` in a monorepo). When it names none and this database stores users, use `auth`. When another system owns users, there is no users table: a user is a `uuid` from the token
-3. `audit_events` is in every design, as `public.audit_events`, with every column and index from the schema file
+3. Every module has its own `audit_events`, as `<module>.audit_events`, with every column and index from the schema file
 4. Each table has one owning module: the one whose rules change it. Never a `common` or `shared` module. When a table fits no module in that list (often the clinic, branch or organisation itself), ask which owns it, or whether it is a new module
 
 **Tables**
@@ -156,7 +156,7 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 | Requirement | Tables |
 ````
 
-- One `## <module>` section per module, `public` last. For `audit_events`, link to the schema file instead of listing its columns
+- One `## <module>` section per module. For each module's `audit_events`, link to the schema file instead of listing its columns
 - Leave out Cross-module links, Transactions, Growth and retention, or Imports and outside data when the project has nothing to put there. Growth and retention lists only the large tables and any with a retention rule
 - State the audit columns once, above the first table: which tables carry them, and which do not
 - A partial unique index goes under Indexes, with its `where`. A full unique constraint goes under Constraints
@@ -202,9 +202,9 @@ Under Conflicts, list each place where the schema file and the design disagree. 
 | Mistake | Fix |
 |---------|-----|
 | Designing from the chat or the code because the context is missing | Stop and ask for the context first |
-| Tables without a module, or in `public` (only `audit_events` is) | Always `<module>.<table>`, in both files |
+| Tables without a module, or in `public` | Always `<module>.<table>`, in both files |
 | Turning a vague line ("refunds are handled") into a table silently | Ask; if nobody answers, list it under Open questions |
-| Leaving out `audit_events`, or shortening its columns | It is in every design, complete in the DBML |
+| Leaving out a module's `audit_events`, or shortening its columns | Every module has one, complete in the DBML |
 | A full design for a project that needs three tables, or none | Settle the size first, and recommend the smallest that fits |
 | Merging tables only because their columns look alike | Merge when they are the same thing with the same rules; ask first |
 | Asking in open text when the choices can be named | Use the question UI, with options and a recommendation |

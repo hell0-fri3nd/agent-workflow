@@ -92,7 +92,8 @@ this under Project-specific decisions, which overrides it:
 
 - The ORM is SQLModel. Wherever a context file says SQLAlchemy model, read SQLModel table
 - Tables set `table=True` and declare columns with `Field`; `AuditBase` is a `SQLModel` class
-  without `table=True`, and `audit_events` inherits `SQLModel` directly
+  without `table=True`; so is `AuditEventBase`, inheriting `SQLModel` directly, and each
+  module's `AuditEvent` sets it
 - The session is `AsyncSession` from `sqlmodel.ext.asyncio.session`, queried with SQLModel's
   `select` and `session.exec(...)` instead of `session.scalars(...)`; nullable columns are
   wrapped in `col(...)` for `.is_(None)`

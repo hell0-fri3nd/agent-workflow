@@ -92,13 +92,14 @@ api/
 │   │   ├── security.py          # tokens, password hashing, CurrentUser from the token's claims
 │   │   ├── exceptions.py        # NotFoundError, ConflictError, PermissionDeniedError ...
 │   │   ├── errors.py            # exception → HTTP error mapping
-│   │   ├── audit.py             # the one writer of audit_events
+│   │   ├── audit.py             # the one writer of audit_events; the caller passes its module's AuditEvent
 │   │   ├── events/              # only with live updates: publish(), the listener, GET /events
 │   │   ├── pagination.py        # Page[T], PageParams
-│   │   └── models.py            # Base with the naming convention; AuditBase: the audit columns; AuditEvent
+│   │   └── models.py            # Base with the naming convention; AuditBase: the audit columns; AuditEventBase
 │   └── <module>/                # a real name: auth, procurement, billing
 │       ├── __init__.py          # from .api import ROUTERS; the module's public surface (__all__)
 │       ├── api.py               # ROUTERS = [<domain>_router, ...]
+│       ├── models.py            # AuditEvent: this module's audit_events
 │       └── <domain>/            # users, purchase_orders
 │           ├── __init__.py      # public surface: router, services, schemas, dependencies (__all__)
 │           ├── router.py        # endpoints

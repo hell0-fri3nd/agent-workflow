@@ -55,16 +55,17 @@ Tables are designed and grouped by module. Each module is one PostgreSQL schema 
 name, the same as its folder in `app/`:
 
 ```
-auth                    procurement             public
-├── users               ├── suppliers           └── audit_events
-├── roles               └── purchase_orders
-└── roles_users
+auth                    procurement
+├── users               ├── suppliers
+├── roles               ├── purchase_orders
+├── roles_users         └── audit_events
+└── audit_events
 ```
 
 - `auth` exists only when this database stores users. By default the BFF owns them
 - A table belongs to the one module whose rules change it, and is always written `<module>.<table>`.
   Only that module's code writes it
-  `public` holds only `audit_events` and the migration tool's own table. There is no `common` or `shared` schema
+- Every module has its own `audit_events` (below). `public` holds only the migration tool's own table. There is no `common` or `shared` schema
 - A model names its schema last in `__table_args__`: `{"schema": "procurement"}`. A foreign key names
   it too: `ForeignKey("auth.users.id")`. It may cross modules; code still goes through the other
   module's service
@@ -141,14 +142,17 @@ Every table except `audit_events` carries these, by inheriting `AuditBase` in `c
 | `deleted_by` | `uuid`, nullable | The user who deleted it |
 | `version` | `integer` | Optimistic lock; a stale update returns `409` |
 
-## Default table: `audit_events` (every project, non-negotiable)
+## Default table: `audit_events` (every module, non-negotiable)
 
-One table for every change to business data and every security event: when, where, who and
-what, following the OWASP Logging Cheat Sheet and OWASP Top 10:2025 A09. The model is in
-`core/models.py`:
+Every module's schema has its own `audit_events`: every change to that module's data and every
+security event in it, with when, where, who and what, following the OWASP Logging Cheat Sheet and
+OWASP Top 10:2025 A09. An event goes to the module it happened in: a denied request to the module
+whose route was called. The columns are in `core/models.py`; each module's `models.py`
+declares its own table:
 
 ```python
-class AuditEvent(Base):
+class AuditEventBase(Base):
+    __abstract__ = True
     __tablename__ = "audit_events"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
@@ -183,14 +187,23 @@ class AuditEvent(Base):
     version: Mapped[str | None] = mapped_column(String(32))
     environment: Mapped[str | None] = mapped_column(String(16))
 
-    __table_args__ = (
+
+
+def audit_event_args(schema: str) -> tuple:
+    return (
         Index(None, "occurred_at"),
         Index(None, "occurred_date"),
         Index(None, "request_id"),
         Index(None, "action", "occurred_at"),
         Index(None, "actor_id", "occurred_at"),
         Index(None, "target_type", "target_id", "occurred_at"),
+        {"schema": schema},
     )
+
+
+# app/procurement/models.py
+class AuditEvent(AuditEventBase):
+    __table_args__ = audit_event_args("procurement")
 ```
 
 | Column | Values |

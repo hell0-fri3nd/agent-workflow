@@ -32,7 +32,7 @@ Every request except `GET /api/v1/health` passes through
    issuer or audience token → `401`
 4. Builds `CurrentUser` from the claims — `sub` as the id, `roles` as the roles. It does
    not load a user from the database
-5. Logs every rejection to `audit_events` as `access.denied`, without the token
+5. Logs every rejection to the called module's `audit_events` as `access.denied`, without the token
 
 | Token | Lifetime | Issued and stored by | Seen by the API |
 |-------|----------|----------------------|-----------------|
@@ -60,7 +60,7 @@ verifies old tokens until they expire.
 
 ## Logging
 
-- Every security event and every change to business data goes to `audit_events` — see [05-schema.md](05-schema.md)
+- Every security event and every change to business data goes to its module's `audit_events` — see [05-schema.md](05-schema.md)
 - Never log a password, token, key, full card number, or the `Authorization` header
 - Every log line carries the `request_id`
 

@@ -39,19 +39,20 @@ Tables are designed and grouped by module. Each module is one PostgreSQL schema 
 name:
 
 ```
-auth                    procurement             public
-├── users               ├── suppliers           └── audit_events
-├── roles               └── purchase_orders
-└── roles_users
+auth                    procurement
+├── users               ├── suppliers
+├── roles               ├── purchase_orders
+├── roles_users         └── audit_events
+└── audit_events
 ```
 
 - A table belongs to the one module whose rules change it, and is always written `<module>.<table>`.
   Only that module's `data/` writes it; a relation may point to another module's table
-  `public` holds only `audit_events` and the migration tool's own table. There is no `common` or `shared` schema
+- Every module has its own `audit_events` (below). `public` holds only the migration tool's own table. There is no `common` or `shared` schema
 - `auth` exists only when this database stores users
 - In the contract a module is a `namespace` block, and a relation to another module names it:
   `procurement.Supplier`. Prisma creates the schema in the migration
-- Queries name it too: `db.orm.procurement.Supplier`, `db.sql.auth.users`, `db.orm.public.AuditEvent`
+- Queries name it too: `db.orm.procurement.Supplier`, `db.sql.auth.users`, `db.orm.procurement.AuditEvent`
 
 ## 2. Normalization
 
@@ -159,10 +160,12 @@ Every write is ACID:
 7. A request or message that can arrive twice carries a key with a unique constraint, so the second
    one changes nothing
 
-### Default table: `audit_events` (every project, non-negotiable)
+### Default table: `audit_events` (every module, non-negotiable)
 
-One table for every change to business data and every security event: when, where, who and
-what, following the OWASP Logging Cheat Sheet and OWASP Top 10:2025 A09.
+Every module's `namespace` block has its own `AuditEvent`, field for field as below: every change
+to that module's data and every security event in it, with when, where, who and what, following
+the OWASP Logging Cheat Sheet and OWASP Top 10:2025 A09. An event goes to the module it happened
+in: a sign-in to `auth`, a denied page or action to the module it belongs to.
 
 ```prisma
 model AuditEvent {

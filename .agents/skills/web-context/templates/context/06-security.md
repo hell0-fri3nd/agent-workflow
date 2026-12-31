@@ -16,7 +16,7 @@ context.
 | A06 Insecure Design | Limits, approvals and states are enforced on the server, not only in the screen. Flows that can be abused (sign-in, reset, payment, invitations) are rate limited |
 | A07 Authentication Failures | Sessions follow §2. Sign-in errors never say whether the account exists. The session id changes at sign-in, and sign-out ends the session on the server |
 | A08 Software or Data Integrity Failures | Webhooks verify the sender's signature before reading the body. Backend responses are parsed with zod. A price, role or owner sent by the browser is never trusted |
-| A09 Security Logging and Alerting Failures | Failed sign-ins, denied access and rejected webhooks are written to `audit_events` (05 §4) and can raise an alert (§5) |
+| A09 Security Logging and Alerting Failures | Failed sign-ins, denied access and rejected webhooks are written to their module's `audit_events` (05 §4), sign-ins to `auth` and can raise an alert (§5) |
 | A10 Mishandling of Exceptional Conditions | Fail closed: if a permission check errors, access is denied. Every segment has an `error.tsx`. Users see a plain message, never a stack trace or a backend message verbatim |
 
 ## 2. Sessions and Tokens
@@ -69,8 +69,8 @@ name, never as `*`.
 - Data passed to a Client Component is shaped for it: only the fields the screen shows,
   never a whole backend record
 - Pages with personal data are never stored in a shared cache
-- Security events and changes to business data go to `audit_events`. When an API owns the data, the
-  API keeps that table, and this app logs its own events on the server
+- Security events and changes to business data go to their module's `audit_events`. When an API owns the data, the
+  API keeps those tables, and this app logs its own events on the server
 - Logs say who, what, when and the result. They never hold a password, token, cookie or full
   card number
 

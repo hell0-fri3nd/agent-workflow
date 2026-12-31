@@ -79,7 +79,7 @@ GET /api/v1/purchase-orders?page=1&size=20&sort=-created_at&status=open
 3. Takes and returns Pydantic models — `response_model` is always declared, except on the event stream
 4. Never returns a SQLAlchemy model or an internal id the client does not need, and never a
    token except from sign-in and refresh
-5. Writes an `audit_events` row on create, update, delete and named actions
+5. Writes a row in its module's `audit_events` on create, update, delete and named actions
 6. Sends `X-Request-ID`, a UUID, on every response
 7. Is documented in OpenAPI with a summary and its error responses
 

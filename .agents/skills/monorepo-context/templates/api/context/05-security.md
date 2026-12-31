@@ -31,7 +31,7 @@ Every request except `GET /api/v1/health`, `POST /api/v1/auth/sign-in`, `/refres
 3. Requires `exp`, `iat`, `sub`, `sid`, `iss`, `aud`; rejects an expired, not-yet-valid, or
    wrong issuer or audience token → `401`
 4. Builds `CurrentUser` from the claims — `sub` as the id, `roles` as the roles
-5. Logs every rejection to `audit_events` as `access.denied`, without the token
+5. Logs every rejection to the called module's `audit_events` as `access.denied`, without the token
 
 **Keys.** RS256, one pair per environment, from the environment. The private key never leaves
 the API. While a key is being replaced, the old public key stays until the tokens it signed
@@ -46,7 +46,7 @@ rules, refused when on a list of common passwords. Never logged or returned.
 
 **Sign-in.** An unknown email, a wrong password and an inactive account give the same `401` in
 the same time: a dummy hash is checked when the user does not exist. Limited per account and per
-client address. Every sign-in, failure, refresh failure and sign-out goes to `audit_events`.
+client address. Every sign-in, failure, refresh failure and sign-out goes to `auth.audit_events`.
 
 **Client address.** Every request comes from `web/`, so `X-Forwarded-For` is trusted only from
 its known addresses. Without that, limits and logs would see one client.
@@ -69,7 +69,7 @@ its known addresses. Without that, limits and logs would see one client.
 
 ## Logging
 
-- Every security event and every change to business data goes to `audit_events` — see [04-schema.md](04-schema.md)
+- Every security event and every change to business data goes to its module's `audit_events` — see [04-schema.md](04-schema.md)
 - Never log a password, token, key, full card number, or the `Authorization` header
 - Every log line carries the `request_id`
 
