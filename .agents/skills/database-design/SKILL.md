@@ -1,13 +1,13 @@
 ---
 name: database-design
-description: Use when designing or planning a project's database before code or migrations exist, or when someone asks for a database design, data model, ERD, tables per domain, whether a project needs a database, whether tables should be merged or split, or a .dbml file for dbdiagram.io.
+description: Use when designing or planning a project's database before code or migrations exist, or when someone asks for a database design, data model, ERD, tables per module or domain, whether a project needs a database, whether tables should be merged or split, or a .dbml file for dbdiagram.io.
 ---
 
 # Database Design
 
 ## Overview
 
-You are the senior software architect and senior software engineer planning this project's PostgreSQL database. The plan is grouped by domain, every table is `<domain>.<table>` (`auth.users`), and every table traces to something the project has stated. What the context does not show, you ask; you never fill it with a guess.
+You are the senior software architect and senior software engineer planning this project's PostgreSQL database. The plan is grouped by module, every table is `<module>.<table>` (`auth.users`), and every table traces to something the project has stated. What the context does not show, you ask; you never fill it with a guess.
 
 **Simplicity over complexity.** This decides every choice below. Between two designs that both meet the requirements and keep the data correct, take the one with fewer tables, fewer joins and fewer moving parts. Complexity needs a requirement that asks for it; "might need it later" is not one.
 
@@ -21,7 +21,7 @@ The engine is always PostgreSQL: do not ask about it or compare it with others. 
 
 ```
 docs/erd/
-  database-design.md      # the plan: domains, tables, decisions, open questions
+  database-design.md      # the plan: modules, tables, decisions, open questions
   database-design.dbml    # the same tables, to paste into https://dbdiagram.io/d
 ```
 
@@ -65,16 +65,16 @@ If nobody can answer, do not stop and do not settle it silently: write the draft
 
 ## Step 3 — Design
 
-**Domains**
+**Modules**
 
-1. Take the domains from the overview, with its names. Each becomes one PostgreSQL schema. `public` holds only `audit_events`
-2. User accounts go in the domain the context names for them (`auth` in a monorepo). When it names none and this database stores users, use `auth`. When another system owns users, there is no users table: a user is a `uuid` from the token
+1. Take the modules, with their names, from the architecture file's Modules section (`context/02-architecture.md`, or `api/context/01-architecture.md` in a monorepo). When that section is still open, take them from the Module and Domain columns of the functional requirements. Each module becomes one PostgreSQL schema. `public` holds only `audit_events`
+2. User accounts go in the module the context names for them (`auth` in a monorepo). When it names none and this database stores users, use `auth`. When another system owns users, there is no users table: a user is a `uuid` from the token
 3. `audit_events` is in every design, as `public.audit_events`, with every column and index from the schema file
-4. Each table has one owning domain: the one whose rules change it. Never a `common` or `shared` domain. When a table fits no domain in the overview (often the clinic, branch or organisation itself), ask which owns it, or whether it is a new domain
+4. Each table has one owning module: the one whose rules change it. Never a `common` or `shared` module. When a table fits no module in that list (often the clinic, branch or organisation itself), ask which owns it, or whether it is a new module
 
 **Tables**
 
-5. A foreign key may cross domains. Point it at the other domain's main table, and list it under Cross-domain links
+5. A foreign key may cross modules. Point it at the other module's main table, and list it under Cross-module links
 6. Choose `on delete` for each foreign key: `restrict` by default, `cascade` only for a child that cannot exist without its parent. This covers a hard delete only; when rows are soft-deleted, say under Rules what the service does with the children
 7. Audit columns such as `created_by` hold a user's id without a foreign key, unless the schema file says otherwise
 8. Every business rule is enforced somewhere: a constraint when the database can hold it, otherwise the service, named in the draft
@@ -103,7 +103,7 @@ Follow the schema file's Transactions section. An older one may not have it; the
 
 ## Step 4 — Play Back
 
-Show the size chosen, the domains, one line per table, the cross-domain links, the transactions, and the decisions you made. Ask: "Is this right, and is anything missing?" Write the files only after the developer confirms. If nobody can answer, go on to Step 5.
+Show the size chosen, the modules, one line per table, the cross-module links, the transactions, and the decisions you made. Ask: "Is this right, and is anything missing?" Write the files only after the developer confirms. If nobody can answer, go on to Step 5.
 
 ## Step 5 — Write the Draft
 
@@ -118,20 +118,20 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 ## Purpose
 <What the database stores and who uses it, in two or three sentences from the overview. The size chosen, basic or full, and why.>
 
-## Domains
-| Domain (schema) | Responsible for | Tables |
+## Modules
+| Module (schema) | Domains | Responsible for | Tables |
 
 ## Overview diagram
 <!-- the conceptual model: one Mermaid erDiagram, every table, names only, and the relations -->
 
-## <domain>
-### `<domain>.<table>`
-<Purpose in one line. The requirement ids it serves.>
+## <module>
+### `<module>.<table>`
+<Purpose in one line. The domain inside the module it serves, and the requirement ids.>
 | Column | Type | Null | Rule |
 **Constraints:** ...
 **Indexes:** <name> (<columns>) — <the query it serves>
 
-## Cross-domain links
+## Cross-module links
 | From | To | On delete | Why |
 
 ## Rules and where they are enforced
@@ -156,8 +156,8 @@ Create `docs/erd/database-design.md` with these sections, in this order:
 | Requirement | Tables |
 ````
 
-- One `## <domain>` section per domain, `public` last. For `audit_events`, link to the schema file instead of listing its columns
-- Leave out Cross-domain links, Transactions, Growth and retention, or Imports and outside data when the project has nothing to put there. Growth and retention lists only the large tables and any with a retention rule
+- One `## <module>` section per module, `public` last. For `audit_events`, link to the schema file instead of listing its columns
+- Leave out Cross-module links, Transactions, Growth and retention, or Imports and outside data when the project has nothing to put there. Growth and retention lists only the large tables and any with a retention rule
 - State the audit columns once, above the first table: which tables carry them, and which do not
 - A partial unique index goes under Indexes, with its `where`. A full unique constraint goes under Constraints
 - Mermaid entity names cannot contain a dot: write `billing_invoices["billing.invoices"]`
@@ -185,14 +185,14 @@ Fix what fails, then stop. Do not write models or migrations, edit the context f
 
 Written:   docs/erd/database-design.md, docs/erd/database-design.dbml
 Size:      full
-Domains:   scheduling (4), billing (3), public (1) — 8 tables
+Modules:   scheduling (4), billing (3), public (1) — 8 tables
 Coverage:  FR-1 to FR-12, all covered
 DBML:      parses with @dbml/cli (or: not checked)
 Open:      2 questions — refunds, invoice numbering
 Conflicts: none
 
 View it: open https://dbdiagram.io/d and paste database-design.dbml into the editor.
-Next: when you approve it, list the tables by domain in <schema file> — Suggested tables. That file already points to the DBML.
+Next: when you approve it, list the tables by module in <schema file> — Suggested tables. That file already points to the DBML.
 ```
 
 Under Conflicts, list each place where the schema file and the design disagree. Whoever writes the models needs the developer to settle it first.
@@ -202,7 +202,7 @@ Under Conflicts, list each place where the schema file and the design disagree. 
 | Mistake | Fix |
 |---------|-----|
 | Designing from the chat or the code because the context is missing | Stop and ask for the context first |
-| Tables without a domain, or in `public` (only `audit_events` is) | Always `<domain>.<table>`, in both files |
+| Tables without a module, or in `public` (only `audit_events` is) | Always `<module>.<table>`, in both files |
 | Turning a vague line ("refunds are handled") into a table silently | Ask; if nobody answers, list it under Open questions |
 | Leaving out `audit_events`, or shortening its columns | It is in every design, complete in the DBML |
 | A full design for a project that needs three tables, or none | Settle the size first, and recommend the smallest that fits |

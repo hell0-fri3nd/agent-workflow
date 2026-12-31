@@ -13,7 +13,7 @@ Skills follow the open [Agent Skills](https://agentskills.io/specification) form
 | `api-context` | Creating the context files, `AGENTS.md` and `CLAUDE.md` for a standalone FastAPI API |
 | `web-context` | Creating the context files, `AGENTS.md` and `CLAUDE.md` for a Next.js frontend |
 | `monorepo-context` | Creating the root `AGENTS.md` and `CLAUDE.md`, and the root, `api/` and `web/` context files, for a FastAPI and Next.js monorepo, from one interview. |
-| `database-design` | Planning the database: a draft design per domain and a `.dbml` diagram for [dbdiagram.io](https://dbdiagram.io/d), in `docs/erd/` |
+| `database-design` | Planning the database: a draft design per module and a `.dbml` diagram for [dbdiagram.io](https://dbdiagram.io/d), in `docs/erd/` |
 
 This list grows whenever a prompt becomes a habit. See [Turning a prompt into a skill](#turning-a-prompt-into-a-skill).
 

@@ -51,8 +51,8 @@ TableGroup billing {
 
 The schema file decides names, types and audit columns. The example above only shows the syntax.
 
-1. Every table is `<domain>.<table>`, in `Table`, `Ref` and `TableGroup`. Without the prefix DBML puts it in `public`
-2. One `TableGroup` per domain, so the diagram is grouped the way the plan is
+1. Every table is `<module>.<table>`, in `Table`, `Ref` and `TableGroup`. Without the prefix DBML puts it in `public`
+2. One `TableGroup` per module, so the diagram is grouped the way the plan is
 3. Foreign keys are named `Ref` lines after the tables, not inline: an inline ref cannot carry a name or `delete`. Always write the table holding the foreign key first, with `>`, even for one-to-one: `-` can put the key on the wrong table. The unique index makes it one-to-one
 4. The audit columns are one `TablePartial`, matching the schema file. A table that does not carry them writes its own columns
 5. Copy `public.audit_events` from [templates/audit-events.dbml](templates/audit-events.dbml). If the schema file differs, change the copy to match the schema file

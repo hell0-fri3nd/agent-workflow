@@ -7,8 +7,8 @@ Ask this first. Offer the options that are realistic for the project, with the r
 | Size | Fits when | What is designed |
 |------|-----------|------------------|
 | No database | Nothing must be remembered between visits, or another system already keeps it: a landing page, a calculator, a front end over someone else's API | Nothing. Say where the data lives instead: files in the repository, the other system, the browser |
-| Basic | A few entities, simple create, read, update and delete, one kind of user or simple roles, no money or approvals | One or two domains and only the core tables. No history, pending-message or staging tables |
-| Full | Several domains, money, stock, approvals, bookings, history to keep, or outside systems | Every domain, with snapshots, transactions, retention and imports where a requirement needs them |
+| Basic | A few entities, simple create, read, update and delete, one kind of user or simple roles, no money or approvals | One or two modules and only the core tables. No history, pending-message or staging tables |
+| Full | Several modules, money, stock, approvals, bookings, history to keep, or outside systems | Every module, with snapshots, transactions, retention and imports where a requirement needs them |
 
 - Basic is smaller, not looser: the schema file's rules, its non-negotiable tables and ACID still apply
 - For basic, ask only the checklist items its tables raise. The growth, import and retention ones usually have a plain answer in the context
@@ -22,7 +22,7 @@ For each entity in the requirements:
 
 | # | Satisfied when you know | What it decides |
 |---|-------------------------|-----------------|
-| D1 | Which domain owns it, and that it is a thing of its own | Schema, table |
+| D1 | Which module owns it, and that it is a thing of its own | Schema, table |
 | D2 | How many of each side relate, and whether a child can exist alone | Foreign key, junction table, `on delete` |
 | D3 | Every status, who moves it, and which moves are not allowed | `CHECK`, timestamps |
 | D4 | What is unique, and within what: everywhere, per organisation, per parent | Unique constraint |
